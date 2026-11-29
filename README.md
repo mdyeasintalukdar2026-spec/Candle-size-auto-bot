@@ -1,0 +1,1 @@
+# Candle-size-auto-bot
