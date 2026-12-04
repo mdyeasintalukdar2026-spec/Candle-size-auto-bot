@@ -1,3 +1,16 @@
+"""
+AI HACK — Live Candle Visual Tracker
+------------------------------------
+This app provides a visual OHLC candle tracker.
+
+IMPORTANT:
+- It does NOT connect to Quotex or any broker's private/internal API.
+- It does NOT scrape broker pages, click BUY/SELL, or place trades.
+- A legitimate, authorized market-data adapter must POST real OHLC data to
+  /api/candle. Without that feed the overlay deliberately shows NO DATA.
+- Never put API keys in this file. Configure secrets as environment variables.
+"""
+
 from flask import Flask, jsonify, make_response, request
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
@@ -5,6 +18,7 @@ import os
 import time
 import math
 import threading
+import json
 
 app = Flask(__name__, static_folder=None)
 app.config["JSON_SORT_KEYS"] = False
@@ -12,6 +26,8 @@ app.config["JSON_SORT_KEYS"] = False
 # Set a long random value in your hosting provider's environment settings.
 # Clients must send it as: Authorization: Bearer <MARKET_FEED_TOKEN>
 MARKET_FEED_TOKEN = os.environ.get("MARKET_FEED_TOKEN", "")
+# Set this to your deployed Render URL, e.g. https://your-service.onrender.com
+PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "").rstrip("/")
 MAX_AGE_SECONDS = int(os.environ.get("MAX_CANDLE_AGE_SECONDS", "8"))
 
 limiter = Limiter(
@@ -43,14 +59,19 @@ def _valid_number(value):
 
 @app.after_request
 def security_headers(response):
-    # Restrict CORS to a known site in production.
-    allowed_origin = os.environ.get("ALLOWED_ORIGIN", "")
+    # Read-only candle polling is cross-origin because the bookmarklet runs on
+    # the broker page while this Flask service runs on Render. Feed writes still
+    # require the private MARKET_FEED_TOKEN. Set ALLOWED_ORIGINS to a comma-
+    # separated allowlist for stricter deployment; use * only if appropriate.
     origin = request.headers.get("Origin", "")
-    if allowed_origin and origin == allowed_origin:
-        response.headers["Access-Control-Allow-Origin"] = allowed_origin
+    allowed = [x.strip() for x in os.environ.get("ALLOWED_ORIGINS", "*").split(",") if x.strip()]
+    if "*" in allowed:
+        response.headers["Access-Control-Allow-Origin"] = "*"
+    elif origin and origin in allowed:
+        response.headers["Access-Control-Allow-Origin"] = origin
         response.headers["Vary"] = "Origin"
-        response.headers["Access-Control-Allow-Headers"] = "Content-Type,Authorization"
-        response.headers["Access-Control-Allow-Methods"] = "GET,POST,OPTIONS"
+    response.headers["Access-Control-Allow-Headers"] = "Content-Type,Authorization"
+    response.headers["Access-Control-Allow-Methods"] = "GET,POST,OPTIONS"
 
     response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     response.headers["X-Content-Type-Options"] = "nosniff"
@@ -65,6 +86,11 @@ def home():
         "AI HACK LIVE CANDLE TRACKER is running. "
         "This service needs an authorized OHLC data feed."
     )
+
+
+@app.route("/healthz")
+def healthz():
+    return jsonify({"status": "ok", "service": "live-candle-visual-tracker"})
 
 
 @app.route("/ping")
@@ -155,8 +181,7 @@ def bot_script():
   var existing = document.getElementById("ai_hack_root_container");
   if (existing) existing.remove();
 
-  var SERVER_URL = window.AI_CANDLE_TRACKER_SERVER ||
-                   (location.protocol + "//" + location.host);
+  var SERVER_URL = window.AI_CANDLE_TRACKER_SERVER || __RENDER_SERVER_URL__;
   var root = document.createElement("div");
   root.id = "ai_hack_root_container";
   root.style.cssText =
@@ -350,6 +375,10 @@ def bot_script():
   status.textContent = "READY • WAITING FOR FEED";
 })();
 """
+    # Inject the deployed Render URL so the bookmarklet does not accidentally
+    # try to query the broker website as its own API host.
+    server_url = PUBLIC_BASE_URL or request.url_root.rstrip("/")
+    js = js.replace("__RENDER_SERVER_URL__", json.dumps(server_url))
     response = make_response(js)
     response.headers["Content-Type"] = "application/javascript; charset=utf-8"
     response.headers["X-Content-Type-Options"] = "nosniff"
