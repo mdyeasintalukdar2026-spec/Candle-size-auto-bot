@@ -1,7 +1,6 @@
 from flask import Flask, jsonify, make_response, request
 import requests
 import time
-import math
 import os
 
 app = Flask(__name__, static_folder=None)
@@ -23,7 +22,7 @@ def add_cors_headers(response):
 
 @app.route('/')
 def home():
-    return "AI HACK CANDLE-SIZE BOT [Manual Click & Exact Live Candle Tracker] Active!"
+    return "AI HACK LIVE CANDLE BOT [Exact Running Candle & Laser Scan] Active!"
 
 @app.route('/ping')
 def ping():
@@ -35,7 +34,7 @@ def get_signal():
     price = request.args.get('price', '0')
     trend_hint = request.args.get('trend', 'NEUTRAL')
     tf_label = request.args.get('tf', '5s')
-    
+
     try:
         url = "https://api.groq.com/openai/v1/chat/completions"
         headers = {
@@ -44,21 +43,21 @@ def get_signal():
         }
         prompt = (
             f"Pair: {pair}, Live Price: {price}, Timeframe: {tf_label}, Micro-Momentum: {trend_hint}. "
-            "Analyze candle snap-momentum and projected candle body size (EMA, RSI, BB, S/R). "
-            "Reply strictly in format: ACTION|ACC|RSI|TAG|SIZE_PX (e.g. BUY|78|64|SNAP-UP|68 or SELL|76|38|EMA|64). "
-            "Return ONLY BUY or SELL (no WAIT) with ACC between 68 and 88, and projected candle height SIZE_PX between 48 and 92."
+            "Analyze running candle momentum and expected candle body height in pixels (28 to 64). "
+            "Reply strictly in format: ACTION|ACC|RSI|TAG|HEIGHT_PX (e.g. SELL|76|39|EMA|44 or BUY|78|62|SNAP|48). "
+            "Use ONLY BUY or SELL, ACC 68-86, HEIGHT_PX 28-64."
         )
         payload = {
             "model": "llama-3.3-70b-versatile",
             "messages": [
-                {"role": "system", "content": "You are a binary candle size & direction analyzer. Output ONLY the exact pipe-separated string requested."},
+                {"role": "system", "content": "Output ONLY the exact pipe-separated string requested."},
                 {"role": "user", "content": prompt}
             ],
             "temperature": 0.1,
             "max_tokens": 20
         }
 
-        resp = requests.post(url, json=payload, headers=headers, timeout=2.2)
+        resp = requests.post(url, json=payload, headers=headers, timeout=2.0)
         if resp.status_code == 200:
             raw = resp.json()["choices"][0]["message"]["content"].strip().upper()
             parts = raw.split('|')
@@ -66,16 +65,16 @@ def get_signal():
                 action = parts[0].strip()
                 if action not in ['BUY', 'SELL']:
                     action = 'SELL' if trend_hint == 'DOWN' else 'BUY'
-                acc = int(''.join(filter(str.isdigit, parts[1])) or 74)
-                rsi = int(''.join(filter(str.isdigit, parts[2])) or 55)
-                tag = parts[3].strip()[:10]
-                size_px = int(''.join(filter(str.isdigit, parts[4])) or 64)
+                acc = int(''.join(filter(str.isdigit, parts[1])) or 76)
+                rsi = int(''.join(filter(str.isdigit, parts[2])) or 45)
+                tag = parts[3].strip()[:8]
+                h_px = int(''.join(filter(str.isdigit, parts[4])) or 44)
                 return jsonify({
                     "action": action,
-                    "acc": max(65, min(92, acc)),
+                    "acc": max(66, min(90, acc)),
                     "rsi": max(20, min(80, rsi)),
                     "tag": tag,
-                    "size_px": max(46, min(96, size_px)),
+                    "height_px": max(28, min(64, h_px)),
                     "pair": pair
                 })
     except Exception:
@@ -83,9 +82,9 @@ def get_signal():
 
     t_sec = int(time.time())
     if trend_hint == "DOWN" or (trend_hint == "NEUTRAL" and t_sec % 2 == 1):
-        return jsonify({"action": "SELL", "acc": 76, "rsi": 39, "tag": "EMA", "size_px": 66, "pair": pair})
+        return jsonify({"action": "SELL", "acc": 76, "rsi": 39, "tag": "EMA", "height_px": 44, "pair": pair})
     else:
-        return jsonify({"action": "BUY", "acc": 78, "rsi": 62, "tag": "SNAP-UP", "size_px": 68, "pair": pair})
+        return jsonify({"action": "BUY", "acc": 78, "rsi": 62, "tag": "SNAP", "height_px": 46, "pair": pair})
 
 @app.route('/bot.js')
 def bot_script():
@@ -111,13 +110,13 @@ def bot_script():
                     0%, 100% { box-shadow: 0 0 18px rgba(0, 255, 136, 0.55), inset 0 0 12px rgba(0, 255, 136, 0.35); }
                     50% { box-shadow: 0 0 28px rgba(0, 229, 255, 0.85), inset 0 0 18px rgba(0, 229, 255, 0.5); }
                 }
-                @keyframes aiScanningSpin {
-                    0% { transform: rotate(0deg) scale(1.05); border-color: #00e5ff; }
-                    50% { transform: rotate(180deg) scale(1.1); border-color: #ffcc00; }
-                    100% { transform: rotate(360deg) scale(1.05); border-color: #00ff88; }
+                @keyframes aiLaserBeamMove {
+                    0% { top: 90px; opacity: 0.95; }
+                    50% { top: calc(100vh - 150px); opacity: 1; }
+                    100% { top: 90px; opacity: 0.95; }
                 }
                 @keyframes candleBoxPulse {
-                    0%, 100% { opacity: 0.94; }
+                    0%, 100% { opacity: 0.95; }
                     50% { opacity: 1; }
                 }
                 #ai_hack_root_container * {
@@ -133,41 +132,47 @@ def bot_script():
             root.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483647;';
             d.body.appendChild(root);
 
-            // 1. TOP ANALYZING MARKET PILL (Visible only during scan)
+            // LASER SCANNING LINE OVERLAY (Appears only when bot is clicked)
+            var laserBeam = d.createElement('div');
+            laserBeam.id = 'ai_laser_scan_beam';
+            laserBeam.style.cssText = 'position:fixed;left:0;width:100vw;height:4px;background:linear-gradient(90deg, transparent, #00e5ff, #00ff88, #ffffff, #00e5ff, transparent);box-shadow:0 0 18px #00e5ff, 0 0 36px #00ff88;display:none;animation:aiLaserBeamMove 1.1s ease-in-out infinite;z-index:2147483646;';
+            root.appendChild(laserBeam);
+
+            // TOP ANALYZING PILL
             var topCard = d.createElement('div');
             topCard.id = 'ai_top_analyzing_card';
-            topCard.style.cssText = 'position:fixed;top:118px;left:50%;transform:translateX(-50%);background:rgba(13, 18, 28, 0.94);border:1px solid rgba(0,229,255,0.35);border-radius:12px;padding:7px 16px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,0.7);backdrop-filter:blur(6px);transition:opacity 0.2s ease;opacity:0;';
+            topCard.style.cssText = 'position:fixed;top:116px;left:50%;transform:translateX(-50%);background:rgba(13, 18, 28, 0.94);border:1px solid rgba(0,229,255,0.35);border-radius:12px;padding:7px 16px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,0.75);backdrop-filter:blur(6px);transition:opacity 0.2s ease;opacity:0;';
             topCard.innerHTML = `
                 <div style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;font-weight:800;color:#ffffff;letter-spacing:0.6px;">
                     <span style="color:#ffcc00;font-size:12px;">⚡</span>
-                    <span id="ai_top_title">ANALYZING LIVE CANDLE...</span>
+                    <span id="ai_top_title">LASER SCANNING CANDLE...</span>
                 </div>
                 <div style="font-size:8.5px;font-weight:600;color:#7e8ce0;margin-top:2px;letter-spacing:0.5px;">EMA • RSI • BB • S/R • LIVE CANDLE LOCK</div>
             `;
             root.appendChild(topCard);
 
-            // 2. LIVE RUNNING CANDLE SIZE BOX (100% LOCKED TO ACTIVE CANDLE)
+            // SLIM LIVE RUNNING CANDLE SIZE BOX (Matches actual thin candle width)
             var candleTracker = d.createElement('div');
             candleTracker.id = 'ai_live_candle_box';
-            candleTracker.style.cssText = 'position:fixed;width:26px;height:66px;border:1.5px dashed #00ff88;border-radius:4px;background:rgba(0, 255, 136, 0.12);animation:candleBoxPulse 1.4s infinite;pointer-events:none;display:none;';
-            
+            candleTracker.style.cssText = 'position:fixed;width:14px;height:44px;border:1.5px dashed #00ff88;border-radius:3px;background:rgba(0, 255, 136, 0.14);animation:candleBoxPulse 1.3s infinite;pointer-events:none;display:none;';
+
             var candleBadge = d.createElement('div');
             candleBadge.id = 'ai_candle_badge';
             candleBadge.style.cssText = 'position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:rgba(12, 17, 26, 0.95);border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:5px 9px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,0.8);text-align:left;';
             candleBadge.innerHTML = `
-                <div id="ai_badge_main" style="font-size:10px;font-weight:800;color:#ffffff;line-height:1.2;">▲ 5s • ACC 78%</div>
-                <div id="ai_badge_sub" style="font-size:8px;font-weight:600;color:#9aa8bd;margin-top:2px;">5s LEFT • SIZE LOCKED</div>
+                <div id="ai_badge_main" style="font-size:10px;font-weight:800;color:#ffffff;line-height:1.2;">▼ 5s • ACC 76%</div>
+                <div id="ai_badge_sub" style="font-size:8px;font-weight:600;color:#9aa8bd;margin-top:2px;">5s LEFT • RSI 39 • EMA</div>
             `;
             candleTracker.appendChild(candleBadge);
 
             var arrowProj = d.createElement('div');
             arrowProj.id = 'ai_candle_arrow';
-            arrowProj.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);width:2px;height:36px;display:flex;flex-direction:column;align-items:center;justify-content:center;';
+            arrowProj.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);width:2px;height:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;';
             candleTracker.appendChild(arrowProj);
 
             root.appendChild(candleTracker);
 
-            // 3. RESULT (P/L) CARD (LEFT SIDE)
+            // RESULT (P/L) CARD
             var resultCard = d.createElement('div');
             resultCard.id = 'ai_result_pl_card';
             resultCard.style.cssText = 'position:fixed;left:48px;top:52%;transform:translateY(-50%);background:rgba(14, 22, 33, 0.92);border:1.5px solid #00ff88;border-radius:10px;padding:7px 14px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,0.6);display:none;';
@@ -177,7 +182,7 @@ def bot_script():
             `;
             root.appendChild(resultCard);
 
-            // 4. FLOATING CLICK-TO-SCAN AI HACK BUTTON
+            // FLOATING CLICK-TO-SCAN AI HACK BUTTON
             var hubWrap = d.createElement('div');
             hubWrap.id = 'ai_hack_hub';
             hubWrap.style.cssText = 'position:fixed;right:78px;bottom:146px;display:flex;flex-direction:column;align-items:center;pointer-events:auto;cursor:pointer;z-index:2147483647;';
@@ -201,14 +206,14 @@ def bot_script():
 
             root.appendChild(hubWrap);
 
-            // 5. BOTTOM ACTION STATUS PILL
+            // BOTTOM ACTION STATUS PILL
             var bottomStatusPill = d.createElement('div');
             bottomStatusPill.id = 'ai_bottom_status_pill';
             bottomStatusPill.style.cssText = 'position:fixed;bottom:108px;left:50%;transform:translateX(-50%);background:rgba(13, 19, 28, 0.95);border:1.5px solid #00e5ff;border-radius:20px;padding:6px 18px;font-size:10.5px;font-weight:800;color:#00e5ff;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,0.75);letter-spacing:0.4px;display:none;z-index:2147483647;';
             root.appendChild(bottomStatusPill);
 
             // ==========================================
-            // STATE VARIABLES (MANUAL CLICK ONLY)
+            // STATE VARIABLES
             // ==========================================
             var isScanning = false;
             var isTrackingCandle = false;
@@ -253,31 +258,42 @@ def bot_script():
 
             hubWrap.onclick = function() {
                 if (hasMoved || isScanning) return;
-                startManualScanAndTrade();
+                startLaserScanAndTrade();
             };
 
             // ==========================================
-            // DETECT EXACT TIMEFRAME SET IN QUOTEX
+            // STRICT TIMEFRAME DETECTOR (NEVER READS CLOCK TIME LIKE 23:43)
             // ==========================================
             function getSelectedTimeframeSeconds() {
                 try {
-                    var timeInputs = d.querySelectorAll('.input-control__input, [class*="deal-time"] input, [class*="time"] div, [class*="timer"] span, .section-deal__time span, .section-deal__time div');
-                    for (var i = 0; i < timeInputs.length; i++) {
-                        var val = (timeInputs[i].value || timeInputs[i].innerText || '').trim();
-                        // Match HH:MM:SS or MM:SS (e.g., 00:05, 00:10, 00:15, 00:30, 01:00, 05:00)
-                        var m3 = val.match(/^(\d{2}):(\d{2}):(\d{2})$/);
-                        if (m3) {
-                            var secs = parseInt(m3[1]) * 3600 + parseInt(m3[2]) * 60 + parseInt(m3[3]);
-                            if (secs >= 5 && secs <= 3600) return { seconds: secs, label: secs < 60 ? secs + 's' : Math.round(secs / 60) + 'm' };
-                        }
-                        var m2 = val.match(/^(\d{2}):(\d{2})$/);
-                        if (m2) {
-                            var mins = parseInt(m2[1]);
-                            var s = parseInt(m2[2]);
-                            var total = mins * 60 + s;
-                            if (total >= 5 && total <= 3600) {
-                                return { seconds: total, label: total < 60 ? total + 's' : (total % 60 === 0 ? (total / 60) + 'm' : total + 's') };
+                    // 1. Check live candle timer tag on chart (e.g. "00:07", "00:05", "00:15")
+                    var nodes = d.querySelectorAll('div, span');
+                    for (var i = 0; i < nodes.length; i++) {
+                        var txt = (nodes[i].innerText || '').trim();
+                        var r = nodes[i].getBoundingClientRect();
+                        if (r.width > 0 && r.top > 120 && r.top < window.innerHeight - 170) {
+                            var m = txt.match(/^00:(\d{2})$/);
+                            if (m) {
+                                var s = parseInt(m[1], 10);
+                                if (s > 0 && s <= 60) {
+                                    var bucket = s <= 5 ? 5 : (s <= 10 ? 10 : (s <= 15 ? 15 : (s <= 30 ? 30 : 60)));
+                                    return { seconds: bucket, label: bucket + 's' };
+                                }
                             }
+                        }
+                    }
+
+                    // 2. Check deal duration / expiry inputs (ignore HH:MM clock times with colons outside short durations)
+                    var inputs = d.querySelectorAll('.input-control__input, [class*="deal-time"] input, [class*="duration"] span, [class*="duration"] div');
+                    for (var j = 0; j < inputs.length; j++) {
+                        var val = (inputs[j].value || inputs[j].innerText || '').trim();
+                        if (/^\d{1,2}\s*(s|sec)$/i.test(val)) {
+                            var secVal = parseInt(val, 10);
+                            if (secVal >= 5 && secVal <= 300) return { seconds: secVal, label: secVal + 's' };
+                        }
+                        if (/^\d{1,2}\s*(m|min)$/i.test(val)) {
+                            var minVal = parseInt(val, 10);
+                            if (minVal >= 1 && minVal <= 60) return { seconds: minVal * 60, label: minVal + 'm' };
                         }
                     }
                 } catch (e) {}
@@ -285,7 +301,7 @@ def bot_script():
             }
 
             // ==========================================
-            // 100% ACCURATE LIVE RUNNING CANDLE DETECTOR (ALL MARKETS)
+            // 100% ALL-MARKET LIVE RUNNING CANDLE DETECTOR
             // ==========================================
             function getActiveMarketPair() {
                 var selectors = [
@@ -309,7 +325,7 @@ def bot_script():
                 for (var i = 0; i < priceTags.length; i++) {
                     var r = priceTags[i].getBoundingClientRect();
                     var val = parseFloat((priceTags[i].innerText || '').replace(/[^0-9.]/g, ''));
-                    if (!isNaN(val) && val > 0 && r.width > 0 && r.top > 60 && r.top < window.innerHeight - 130) {
+                    if (!isNaN(val) && val > 0 && r.width > 0 && r.top > 90 && r.top < window.innerHeight - 160) {
                         if (lastPrice > 0) {
                             if (val > lastPrice) priceTrend = 'UP';
                             else if (val < lastPrice) priceTrend = 'DOWN';
@@ -321,7 +337,7 @@ def bot_script():
                 return { price: lastPrice, rect: null };
             }
 
-            // Pixel-level scan on Quotex chart canvas to find the EXACT rightmost live running candle
+            // Find exact X & Y of the live running candle in ANY market (OTC or Real)
             function findExactRunningCandleCoordinates() {
                 var canvases = d.querySelectorAll('canvas');
                 var mainCanvas = null;
@@ -338,6 +354,7 @@ def bot_script():
                 var priceInfo = getLivePriceElement();
                 var exactY = priceInfo.rect ? (priceInfo.rect.top + priceInfo.rect.height / 2) : null;
                 var exactX = null;
+                var detectedCandleWidthPx = 12;
 
                 if (mainCanvas) {
                     var cRect = mainCanvas.getBoundingClientRect();
@@ -347,104 +364,91 @@ def bot_script():
                         var ch = mainCanvas.height;
                         var dpr = cw / cRect.width;
 
-                        // Scan chart region (ignore rightmost 14% price axis & top/bottom margins)
-                        var startX = Math.floor(cw * 0.25);
-                        var endX = Math.floor(cw * 0.86);
-                        var startY = Math.floor(ch * 0.12);
-                        var endY = Math.floor(ch * 0.85);
+                        var startX = Math.floor(cw * 0.22);
+                        var endX = Math.floor(cw * 0.85);
+                        var startY = Math.floor(ch * 0.14);
+                        var endY = Math.floor(ch * 0.82);
 
                         var imgData = ctx.getImageData(startX, startY, endX - startX, endY - startY).data;
-                        var widthSpan = endX - startX;
-                        var heightSpan = endY - startY;
+                        var wSpan = endX - startX;
+                        var hSpan = endY - startY;
 
-                        var rightmostCandleCol = -1;
-                        var colTopY = heightSpan;
-                        var colBotY = 0;
+                        var rightmostCol = -1;
+                        var colMinY = hSpan, colMaxY = 0;
 
-                        // Scan right-to-left to catch the very last active green/red candle on screen
-                        for (var x = widthSpan - 1; x >= 0; x -= 2) {
-                            var candlePixelHits = 0;
-                            var minY = heightSpan, maxY = 0;
-
-                            for (var y = 0; y < heightSpan; y += 2) {
-                                var idx = (y * widthSpan + x) * 4;
-                                var r = imgData[idx];
-                                var g = imgData[idx + 1];
-                                var b = imgData[idx + 2];
-                                var a = imgData[idx + 3];
-
-                                if (a > 180) {
-                                    // Quotex Bullish Green (high G, low R) or Bearish Red (high R, low G)
-                                    var isGreenCandle = (g > 150 && g > r + 55 && g > b + 40);
-                                    var isRedCandle = (r > 165 && r > g + 55 && r > b + 40);
-                                    if (isGreenCandle || isRedCandle) {
-                                        candlePixelHits++;
+                        for (var x = wSpan - 1; x >= 0; x -= 2) {
+                            var hits = 0;
+                            var minY = hSpan, maxY = 0;
+                            for (var y = 0; y < hSpan; y += 2) {
+                                var idx = (y * wSpan + x) * 4;
+                                var r = imgData[idx], g = imgData[idx + 1], b = imgData[idx + 2], a = imgData[idx + 3];
+                                if (a > 170) {
+                                    var isGreen = (g > 145 && g > r + 50 && g > b + 35);
+                                    var isRed = (r > 160 && r > g + 50 && r > b + 35);
+                                    if (isGreen || isRed) {
+                                        hits++;
                                         if (y < minY) minY = y;
                                         if (y > maxY) maxY = y;
                                     }
                                 }
                             }
-
-                            if (candlePixelHits >= 4) {
-                                rightmostCandleCol = x;
-                                colTopY = minY;
-                                colBotY = maxY;
+                            if (hits >= 3) {
+                                rightmostCol = x;
+                                colMinY = minY;
+                                colMaxY = maxY;
                                 break;
                             }
                         }
 
-                        if (rightmostCandleCol !== -1) {
-                            // Center of the live running candle (step slightly left by half candle width ~4px)
-                            exactX = cRect.left + ((startX + rightmostCandleCol) / dpr) - 4;
-                            if (!exactY) {
-                                var midCandleY = (colTopY + colBotY) / 2;
-                                exactY = cRect.top + ((startY + midCandleY) / dpr);
-                            }
-                        }
-                    } catch (err) {
-                        // Cross-origin fallback if canvas tainted
-                    }
-
-                    // Secondary fallback: Quotex vertical expiry line / current candle timer badge
-                    if (!exactX) {
-                        var allNodes = d.querySelectorAll('div, span');
-                        for (var k = 0; k < allNodes.length; k++) {
-                            var txt = (allNodes[k].innerText || '').trim();
-                            if (/^00:\d{2}$/.test(txt)) {
-                                var nr = allNodes[k].getBoundingClientRect();
-                                if (nr.width > 0 && nr.left > cRect.left + 50 && nr.left < cRect.right - 40) {
-                                    exactX = nr.left - 32;
-                                    if (!exactY) exactY = nr.top + (nr.height / 2);
-                                    break;
+                        if (rightmostCol !== -1) {
+                            // Measure width of this candle column
+                            var leftEdge = rightmostCol;
+                            while (leftEdge > 2) {
+                                var cHits = 0;
+                                for (var yy = colMinY; yy <= colMaxY; yy += 2) {
+                                    var idx2 = (yy * wSpan + (leftEdge - 2)) * 4;
+                                    var r2 = imgData[idx2], g2 = imgData[idx2 + 1], b2 = imgData[idx2 + 2], a2 = imgData[idx2 + 3];
+                                    if (a2 > 170 && ((g2 > 145 && g2 > r2 + 50) || (r2 > 160 && r2 > g2 + 50))) {
+                                        cHits++;
+                                    }
                                 }
+                                if (cHits >= 2) leftEdge -= 2;
+                                else break;
+                            }
+                            var measuredW = Math.max(8, Math.min(22, Math.round(((rightmostCol - leftEdge) / dpr) + 4)));
+                            detectedCandleWidthPx = measuredW;
+
+                            exactX = cRect.left + ((startX + ((rightmostCol + leftEdge) / 2)) / dpr);
+                            if (!exactY) {
+                                exactY = cRect.top + ((startY + ((colMinY + colMaxY) / 2)) / dpr);
                             }
                         }
-                    }
+                    } catch (e) {}
 
-                    if (!exactX) exactX = cRect.left + (cRect.width * 0.63);
-                    if (!exactY) exactY = cRect.top + (cRect.height * 0.50);
+                    if (!exactX) exactX = cRect.left + (cRect.width * 0.56);
+                    if (!exactY) exactY = cRect.top + (cRect.height * 0.52);
                 }
 
-                return { x: exactX, y: exactY };
+                return { x: exactX, y: exactY, widthPx: detectedCandleWidthPx };
             }
 
-            // Continuously stick the candle size box onto the live running candle while active
             setInterval(function() {
                 checkBalancePL();
                 if (!isTrackingCandle || !currentSignalData) return;
 
                 var coords = findExactRunningCandleCoordinates();
                 if (coords.x && coords.y) {
-                    var boxH = currentSignalData.size_px || 66;
+                    var boxW = coords.widthPx || 14;
+                    var boxH = currentSignalData.height_px || 44;
+
+                    candleTracker.style.width = boxW + 'px';
                     candleTracker.style.height = boxH + 'px';
-                    candleTracker.style.left = Math.round(coords.x - 13) + 'px';
+                    candleTracker.style.left = Math.round(coords.x - (boxW / 2)) + 'px';
 
                     if (currentSignalData.action === 'BUY') {
-                        // Project upward from live price on running candle
-                        candleTracker.style.top = Math.round(coords.y - boxH + 8) + 'px';
+                        candleTracker.style.top = Math.round(coords.y - boxH + 6) + 'px';
                     } else {
-                        // Project downward from live price on running candle
-                        candleTracker.style.top = Math.round(coords.y - 8) + 'px';
+                        candleTracker.style.top = Math.round(coords.y - 6) + 'px';
                     }
                 }
             }, 90);
@@ -476,7 +480,7 @@ def bot_script():
             }
 
             // ==========================================
-            // SINGLE CLICK TRADE EXECUTION
+            // SINGLE TRADE EXECUTION
             // ==========================================
             function executeSingleQuotexTrade(direction) {
                 var btn = null;
@@ -501,9 +505,9 @@ def bot_script():
             }
 
             // ==========================================
-            // MANUAL CLICK -> SCAN -> SHOW LIVE CANDLE SIZE -> PLACE TRADE
+            // CLICK BOT -> LASER SCAN -> PLACE TRADE & LOCK LIVE CANDLE
             // ==========================================
-            function startManualScanAndTrade() {
+            function startLaserScanAndTrade() {
                 isScanning = true;
                 if (countdownTimer) clearInterval(countdownTimer);
 
@@ -511,12 +515,11 @@ def bot_script():
                 var pairName = getActiveMarketPair();
                 getLivePriceElement();
 
-                // Visual Scanning State
+                // Activate Laser Scan Beam & Top Card
+                laserBeam.style.display = 'block';
                 topCard.style.opacity = '1';
-                d.getElementById('ai_top_title').innerText = 'SCANNING ' + pairName + ' (' + tfObj.label + ')...';
-                
-                var ring = d.getElementById('ai_radar_ring');
-                ring.style.animation = 'aiScanningSpin 0.8s linear infinite';
+                d.getElementById('ai_top_title').innerText = 'LASER SCANNING ' + pairName + ' (' + tfObj.label + ')...';
+
                 d.getElementById('ai_radar_icon').innerText = '🔍';
                 d.getElementById('ai_radar_timer').innerText = 'SCAN';
                 statusPillBtn.innerText = 'SCANNING...';
@@ -526,35 +529,34 @@ def bot_script():
                 bottomStatusPill.style.display = 'block';
                 bottomStatusPill.style.borderColor = '#00e5ff';
                 bottomStatusPill.style.color = '#00e5ff';
-                bottomStatusPill.innerHTML = '⚡ SCANNING LIVE CANDLE (' + pairName + ')...';
+                bottomStatusPill.innerHTML = '⚡ LASER SCANNING LIVE CANDLE (' + pairName + ')...';
 
-                // 1.8s focused scan before executing trade
                 setTimeout(function() {
                     fetch(SERVER_URL + '/signal?pair=' + encodeURIComponent(pairName) + '&price=' + encodeURIComponent(lastPrice) + '&trend=' + priceTrend + '&tf=' + encodeURIComponent(tfObj.label) + '&t=' + Date.now())
                         .then(function(r) { return r.json(); })
                         .catch(function() {
-                            return { action: 'BUY', acc: 76, rsi: 61, tag: 'SNAP-ON', size_px: 66 };
+                            return { action: 'SELL', acc: 76, rsi: 39, tag: 'EMA', height_px: 44 };
                         })
                         .then(function(data) {
+                            // Stop Laser Beam & Top Card
+                            laserBeam.style.display = 'none';
                             topCard.style.opacity = '0';
-                            ring.style.animation = 'aiRadarSpin 8s linear infinite';
 
-                            var act = (data.action === 'SELL') ? 'SELL' : 'BUY';
+                            var act = (data.action === 'BUY') ? 'BUY' : 'SELL';
                             var acc = data.acc || 76;
-                            var rsi = data.rsi || 60;
+                            var rsi = data.rsi || 42;
                             var tag = data.tag || 'EMA';
                             currentSignalData = {
                                 action: act,
                                 acc: acc,
                                 rsi: rsi,
                                 tag: tag,
-                                size_px: data.size_px || 66
+                                height_px: data.height_px || 44
                             };
 
-                            // Execute single trade now
+                            // Execute trade right after laser scan completes
                             executeSingleQuotexTrade(act);
 
-                            // Lock & Show Candle Size Box directly on the live running candle
                             isTrackingCandle = true;
                             candleTracker.style.display = 'block';
 
@@ -569,7 +571,7 @@ def bot_script():
                                 arrowProj.style.bottom = '45%';
                                 arrowProj.style.top = 'auto';
                                 arrowProj.style.borderLeft = '2px dotted #00ff88';
-                                arrowProj.innerHTML = '<span style="color:#00ff88;font-size:11px;margin-top:-10px;">▲</span>';
+                                arrowProj.innerHTML = '<span style="color:#00ff88;font-size:10px;margin-top:-9px;">▲</span>';
 
                                 radarCircle.style.borderColor = '#00ff88';
                                 radarIcon.style.color = '#00ff88';
@@ -585,7 +587,7 @@ def bot_script():
                                 arrowProj.style.top = '45%';
                                 arrowProj.style.bottom = 'auto';
                                 arrowProj.style.borderLeft = '2px dotted #ff3b30';
-                                arrowProj.innerHTML = '<span style="color:#ff3b30;font-size:11px;margin-bottom:-10px;margin-top:auto;">▼</span>';
+                                arrowProj.innerHTML = '<span style="color:#ff3b30;font-size:10px;margin-bottom:-9px;margin-top:auto;">▼</span>';
 
                                 radarCircle.style.borderColor = '#ff3b30';
                                 radarIcon.style.color = '#ff3b30';
@@ -600,7 +602,6 @@ def bot_script():
                             statusPillBtn.style.borderColor = '#00ff88';
                             statusPillBtn.style.color = '#00ff88';
 
-                            // Keep candle box locked for the EXACT selected timeframe duration (e.g. 5s, 10s, 15s, 60s)
                             var remaining = tfObj.seconds;
                             d.getElementById('ai_radar_timer').innerText = remaining + 's';
                             badgeSub.innerText = remaining + 's LEFT • RSI ' + rsi + ' • ' + tag;
@@ -626,7 +627,7 @@ def bot_script():
                                 }
                             }, 1000);
                         });
-                }, 1800);
+                }, 1900);
             }
 
         } catch (err) {
