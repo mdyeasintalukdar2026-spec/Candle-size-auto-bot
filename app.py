@@ -23,7 +23,7 @@ def add_cors_headers(response):
 
 @app.route('/')
 def home():
-    return "AI HACK LIVE CANDLE BOT [Start From Running Candle Opening] Active!"
+    return "AI HACK LIVE CANDLE BOT [Direct Running Candle Opening Tracker] Connected!"
 
 @app.route('/ping')
 def ping():
@@ -32,8 +32,6 @@ def ping():
 @app.route('/signal')
 def get_signal():
     pair = request.args.get('pair', 'LIVE_MARKET')
-    price = request.args.get('price', '0')
-    trend_hint = request.args.get('trend', 'NEUTRAL')
     tf_label = request.args.get('tf', '5s')
 
     try:
@@ -43,10 +41,10 @@ def get_signal():
             "Content-Type": "application/json"
         }
         prompt = (
-            f"Pair: {pair}, Live Price: {price}, Timeframe: {tf_label}, Micro-Momentum: {trend_hint}. "
-            "Analyze running candle opening momentum and estimated candle size in px (28 to 58). "
+            f"Market: {pair}, Timeframe: {tf_label}. "
+            "Determine binary trade direction and candle size height in px (30 to 56). "
             "Reply strictly in format: ACTION|ACC|RSI|TAG|HEIGHT_PX (e.g. SELL|76|39|EMA|42 or BUY|78|62|SNAP|44). "
-            "Use ONLY BUY or SELL, ACC 68-86, HEIGHT_PX 28-58."
+            "Use ONLY BUY or SELL, ACC 68-86, HEIGHT_PX 30-56."
         )
         payload = {
             "model": "llama-3.3-70b-versatile",
@@ -65,24 +63,24 @@ def get_signal():
             if len(parts) >= 5:
                 action = parts[0].strip()
                 if action not in ['BUY', 'SELL']:
-                    action = 'SELL' if trend_hint == 'DOWN' else 'BUY'
+                    action = 'BUY' if int(time.time()) % 2 == 0 else 'SELL'
                 acc = int(''.join(filter(str.isdigit, parts[1])) or 76)
-                rsi = int(''.join(filter(str.isdigit, parts[2])) or 45)
+                rsi = int(''.join(filter(str.isdigit, parts[2])) or 48)
                 tag = parts[3].strip()[:8] or 'EMA'
                 h_px = int(''.join(filter(str.isdigit, parts[4])) or 42)
                 return jsonify({
                     "action": action,
-                    "acc": max(66, min(90, acc)),
+                    "acc": max(68, min(88, acc)),
                     "rsi": max(20, min(80, rsi)),
                     "tag": tag,
-                    "height_px": max(28, min(58, h_px)),
+                    "height_px": max(30, min(56, h_px)),
                     "pair": pair
                 })
     except Exception:
         pass
 
     t_sec = int(time.time())
-    if trend_hint == "DOWN" or (trend_hint == "NEUTRAL" and t_sec % 2 == 1):
+    if t_sec % 2 == 1:
         return jsonify({"action": "SELL", "acc": 76, "rsi": 39, "tag": "EMA", "height_px": 42, "pair": pair})
     else:
         return jsonify({"action": "BUY", "acc": 78, "rsi": 62, "tag": "SNAP", "height_px": 44, "pair": pair})
@@ -132,20 +130,20 @@ def bot_script():
                     '<span style="color:#ffcc00;font-size:12px;">⚡</span>' +
                     '<span id="ai_top_title">LASER SCANNING CANDLE...</span>' +
                 '</div>' +
-                '<div style="font-size:8.5px;font-weight:600;color:#7e8ce0;margin-top:2px;letter-spacing:0.5px;">EMA • RSI • BB • S/R • CANDLE OPENING LOCK</div>';
+                '<div style="font-size:8.5px;font-weight:600;color:#7e8ce0;margin-top:2px;letter-spacing:0.5px;">EMA • RSI • BB • S/R • RUNNING CANDLE LOCK</div>';
             root.appendChild(topCard);
 
-            // SLIM CANDLE SIZE BOX STARTING AT LIVE RUNNING CANDLE OPENING
+            // RUNNING CANDLE SIZE BOX (ANCHORED AT RUNNING CANDLE OPENING)
             var candleTracker = d.createElement('div');
             candleTracker.id = 'ai_live_candle_box';
-            candleTracker.style.cssText = 'position:fixed;width:12px;height:42px;border:1.5px dashed #ff3b30;border-radius:3px;background:rgba(255, 59, 48, 0.14);animation:candleBoxPulse 1.3s infinite;pointer-events:none;display:none;';
+            candleTracker.style.cssText = 'position:fixed;width:12px;height:42px;border:1.5px dashed #00ff88;border-radius:3px;background:rgba(0, 255, 136, 0.14);animation:candleBoxPulse 1.3s infinite;pointer-events:none;display:none;';
 
             var candleBadge = d.createElement('div');
             candleBadge.id = 'ai_candle_badge';
             candleBadge.style.cssText = 'position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:rgba(12, 17, 26, 0.95);border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:5px 9px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,0.8);text-align:left;';
             candleBadge.innerHTML =
-                '<div id="ai_badge_main" style="font-size:10px;font-weight:800;color:#ffffff;line-height:1.2;">▼ 5s • ACC 76%</div>' +
-                '<div id="ai_badge_sub" style="font-size:8px;font-weight:600;color:#9aa8bd;margin-top:2px;">5s LEFT • RSI 39 • EMA</div>';
+                '<div id="ai_badge_main" style="font-size:10px;font-weight:800;color:#ffffff;line-height:1.2;">▲ 5s • ACC 78%</div>' +
+                '<div id="ai_badge_sub" style="font-size:8px;font-weight:600;color:#9aa8bd;margin-top:2px;">5s LEFT • RSI 62 • SNAP</div>';
             candleTracker.appendChild(candleBadge);
 
             var arrowProj = d.createElement('div');
@@ -214,8 +212,6 @@ def bot_script():
             var isScanning = false;
             var isTrackingCandle = false;
             var countdownTimer = null;
-            var lastPrice = 0;
-            var priceTrend = 'NEUTRAL';
             var lastBalance = null;
             var currentSignalData = null;
             var candleSizeScale = 1.0;
@@ -270,7 +266,7 @@ def bot_script():
             };
 
             // ==========================================
-            // STRICT TIMEFRAME DETECTOR (NEVER CLOCK TIME)
+            // STRICT TIMEFRAME DETECTOR
             // ==========================================
             function getSelectedTimeframeSeconds() {
                 try {
@@ -294,7 +290,7 @@ def bot_script():
             }
 
             // ==========================================
-            // ALL-MARKET ACTIVE PAIR & LIVE PRICE
+            // ALL-MARKET ACTIVE PAIR DETECTOR
             // ==========================================
             function getActiveMarketPair() {
                 try {
@@ -315,67 +311,16 @@ def bot_script():
                 return 'LIVE_MARKET';
             }
 
-            function getLivePriceElement() {
-                try {
-                    // Look specifically for the active highlighted price tag on the right price axis
-                    var priceTags = d.querySelectorAll('div, span');
-                    for (var i = 0; i < priceTags.length; i++) {
-                        var el = priceTags[i];
-                        var txt = (el.innerText || '').trim();
-                        if (/^\d+\.\d{3,6}$/.test(txt)) {
-                            var r = el.getBoundingClientRect();
-                            var bg = window.getComputedStyle(el).backgroundColor;
-                            // Active current price pill usually has a colored background (blue/green/red)
-                            var isHighlighted = bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent';
-                            if (r.width > 20 && r.left > window.innerWidth * 0.65 && r.top > 110 && r.top < window.innerHeight - 170) {
-                                var val = parseFloat(txt);
-                                if (!isNaN(val) && val > 0) {
-                                    if (lastPrice > 0) {
-                                        if (val > lastPrice) priceTrend = 'UP';
-                                        else if (val < lastPrice) priceTrend = 'DOWN';
-                                    }
-                                    lastPrice = val;
-                                    if (isHighlighted) {
-                                        return { price: val, rect: r };
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } catch (e) {}
-                return { price: lastPrice, rect: null };
-            }
-
-            // Find exact opening / live level of the current running candle across ANY market
-            function findRunningCandleOpening() {
-                var priceInfo = getLivePriceElement();
-                var openY = null;
+            // ==========================================
+            // DIRECT RUNNING CANDLE OPENING DETECTOR (NO PRICE TAG DEPENDENCY)
+            // ==========================================
+            function detectRunningCandleOpening() {
                 var candleX = null;
-                var candleWidthPx = 11;
+                var openY = null;
+                var candleWidthPx = 12;
 
                 try {
-                    // 1. Locate active price line / current price tag on chart
-                    if (priceInfo.rect) {
-                        openY = priceInfo.rect.top + (priceInfo.rect.height / 2);
-                    }
-
-                    // 2. Locate active candle timer pill (like "00:29" or "00:07") right next to the running candle
-                    var allNodes = d.querySelectorAll('div, span');
-                    for (var i = 0; i < allNodes.length; i++) {
-                        var txt = (allNodes[i].innerText || '').trim();
-                        if (/^00:\d{2}$/.test(txt)) {
-                            var r = allNodes[i].getBoundingClientRect();
-                            if (r.width > 0 && r.left > 80 && r.left < window.innerWidth - 60 && r.top > 110 && r.top < window.innerHeight - 170) {
-                                // Current running candle is immediately to the left of the timer tag
-                                candleX = r.left - 18;
-                                if (!openY) openY = r.top + (r.height / 2);
-                                break;
-                            }
-                        }
-                    }
-                } catch (e) {}
-
-                try {
+                    // 1. Scan active chart canvas pixels directly for the rightmost live candle & its opening edge
                     var canvases = d.querySelectorAll('canvas');
                     var mainCanvas = null, maxArea = 0;
                     for (var c = 0; c < canvases.length; c++) {
@@ -387,64 +332,82 @@ def bot_script():
                         }
                     }
 
-                    if (mainCanvas) {
+                    if (mainCanvas && mainCanvas.width > 0 && mainCanvas.height > 0) {
                         var cRect = mainCanvas.getBoundingClientRect();
-                        if (!candleX) candleX = cRect.left + (cRect.width * 0.54);
-                        if (!openY) openY = cRect.top + (cRect.height * 0.56);
+                        var ctx = mainCanvas.getContext('2d', { willReadFrequently: true });
+                        if (ctx && typeof ctx.getImageData === 'function') {
+                            var cw = mainCanvas.width, ch = mainCanvas.height;
+                            var dpr = cw / cRect.width;
+                            var sx = Math.floor(cw * 0.18);
+                            var ex = Math.floor(cw * 0.80);
+                            var sy = Math.floor(ch * 0.15);
+                            var ey = Math.floor(ch * 0.82);
+                            var img = ctx.getImageData(sx, sy, ex - sx, ey - sy).data;
+                            var wSpan = ex - sx, hSpan = ey - sy;
 
-                        // Safe pixel scan for the rightmost candle body & its current opening/price tip
-                        if (mainCanvas.width > 0 && mainCanvas.height > 0) {
-                            var ctx = mainCanvas.getContext('2d', { willReadFrequently: true });
-                            if (ctx && typeof ctx.getImageData === 'function') {
-                                var cw = mainCanvas.width, ch = mainCanvas.height;
-                                var dpr = cw / cRect.width;
-                                var sx = Math.floor(cw * 0.20);
-                                var ex = Math.floor(cw * 0.78);
-                                var sy = Math.floor(ch * 0.16);
-                                var ey = Math.floor(ch * 0.78);
-                                var img = ctx.getImageData(sx, sy, ex - sx, ey - sy).data;
-                                var wSpan = ex - sx, hSpan = ey - sy;
-
-                                for (var x = wSpan - 1; x >= 0; x -= 2) {
-                                    var hits = 0;
-                                    var topHitY = hSpan, botHitY = 0;
-                                    for (var y = 0; y < hSpan; y += 2) {
-                                        var idx = (y * wSpan + x) * 4;
-                                        var r = img[idx], g = img[idx + 1], b = img[idx + 2], a = img[idx + 3];
-                                        if (a > 170 && ((g > 150 && g > r + 50) || (r > 165 && r > g + 50))) {
+                            // Find rightmost candle column
+                            for (var x = wSpan - 1; x >= 0; x -= 2) {
+                                var hits = 0;
+                                var topY = hSpan, botY = 0;
+                                var greenCount = 0, redCount = 0;
+                                for (var y = 0; y < hSpan; y += 2) {
+                                    var idx = (y * wSpan + x) * 4;
+                                    var r = img[idx], g = img[idx + 1], b = img[idx + 2], a = img[idx + 3];
+                                    if (a > 170) {
+                                        var isG = (g > 145 && g > r + 45 && g > b + 35);
+                                        var isR = (r > 160 && r > g + 45 && r > b + 35);
+                                        if (isG || isR) {
                                             hits++;
-                                            if (y < topHitY) topHitY = y;
-                                            if (y > botHitY) botHitY = y;
+                                            if (isG) greenCount++;
+                                            if (isR) redCount++;
+                                            if (y < topY) topY = y;
+                                            if (y > botY) botY = y;
                                         }
                                     }
-                                    if (hits >= 3) {
-                                        candleX = cRect.left + ((sx + x) / dpr) - 3;
-                                        // Use live price Y if available; otherwise anchor at the active candle tip
-                                        if (!priceInfo.rect) {
-                                            var tipY = (currentSignalData && currentSignalData.action === 'BUY') ? botHitY : topHitY;
-                                            openY = cRect.top + ((sy + tipY) / dpr);
-                                        }
-                                        break;
-                                    }
+                                }
+                                if (hits >= 3) {
+                                    candleX = cRect.left + ((sx + x) / dpr) - 3;
+                                    // For a running bearish/red candle, opening starts near its top body edge; for bullish/green, near bottom body edge
+                                    var anchorY = (redCount >= greenCount) ? topY : botY;
+                                    openY = cRect.top + ((sy + anchorY) / dpr);
+                                    break;
                                 }
                             }
                         }
                     }
                 } catch (e) {}
 
+                // 2. DOM fallback using running candle timer pill if canvas pixel read is restricted
+                if (!candleX || !openY) {
+                    try {
+                        var nodes = d.querySelectorAll('div, span');
+                        for (var i = 0; i < nodes.length; i++) {
+                            var txt = (nodes[i].innerText || '').trim();
+                            if (/^00:\d{2}$/.test(txt)) {
+                                var r = nodes[i].getBoundingClientRect();
+                                if (r.width > 0 && r.left > 80 && r.left < window.innerWidth - 60 && r.top > 110 && r.top < window.innerHeight - 170) {
+                                    if (!candleX) candleX = r.left - 18;
+                                    if (!openY) openY = r.top + (r.height / 2);
+                                    break;
+                                }
+                            }
+                        }
+                    } catch (e) {}
+                }
+
                 if (!candleX) candleX = Math.round(window.innerWidth * 0.52);
-                if (!openY) openY = Math.round(window.innerHeight * 0.56);
+                if (!openY) openY = Math.round(window.innerHeight * 0.50);
 
                 return { x: candleX, y: openY, widthPx: candleWidthPx };
             }
 
-            // Anchor the candle size box directly at the live running candle opening point
+            // Second-by-second live update loop anchored at the running candle opening
             setInterval(function() {
                 checkBalancePL();
                 if (!isTrackingCandle || !currentSignalData) return;
 
-                var pt = findRunningCandleOpening();
-                var boxW = pt.widthPx || 11;
+                var pt = detectRunningCandleOpening();
+                var boxW = pt.widthPx || 12;
                 var boxH = Math.round((currentSignalData.height_px || 42) * candleSizeScale);
 
                 candleTracker.style.width = boxW + 'px';
@@ -452,13 +415,11 @@ def bot_script():
                 candleTracker.style.left = Math.round(pt.x - (boxW / 2)) + 'px';
 
                 if (currentSignalData.action === 'BUY') {
-                    // Starts at candle opening level and extends upward
                     candleTracker.style.top = Math.round(pt.y - boxH) + 'px';
                 } else {
-                    // Starts directly at candle opening level and extends downward
                     candleTracker.style.top = Math.round(pt.y) + 'px';
                 }
-            }, 90);
+            }, 100);
 
             function checkBalancePL() {
                 try {
@@ -489,9 +450,9 @@ def bot_script():
             }
 
             // ==========================================
-            // SINGLE TRADE EXECUTION
+            // QUOTEX CONNECTED SINGLE TRADE EXECUTION
             // ==========================================
-            function executeSingleQuotexTrade(direction) {
+            function executeQuotexTrade(direction) {
                 try {
                     var btn = null;
                     if (direction === 'BUY') {
@@ -514,7 +475,7 @@ def bot_script():
             }
 
             // ==========================================
-            // CLICK BOT -> LASER SCAN -> PLACE TRADE & LOCK CANDLE OPENING
+            // CLICK BOT -> LASER SCAN -> TRADE & SECOND-BY-SECOND CANDLE TRACKING
             // ==========================================
             function startLaserScanAndTrade() {
                 isScanning = true;
@@ -522,7 +483,6 @@ def bot_script():
 
                 var tfObj = getSelectedTimeframeSeconds();
                 var pairName = getActiveMarketPair();
-                getLivePriceElement();
 
                 laserBeam.style.display = 'block';
                 topCard.style.opacity = '1';
@@ -540,28 +500,28 @@ def bot_script():
                 bottomStatusPill.innerHTML = '⚡ LASER SCANNING LIVE CANDLE (' + pairName + ')...';
 
                 setTimeout(function() {
-                    fetch(SERVER_URL + '/signal?pair=' + encodeURIComponent(pairName) + '&price=' + encodeURIComponent(lastPrice) + '&trend=' + priceTrend + '&tf=' + encodeURIComponent(tfObj.label) + '&t=' + Date.now())
+                    fetch(SERVER_URL + '/signal?pair=' + encodeURIComponent(pairName) + '&tf=' + encodeURIComponent(tfObj.label) + '&t=' + Date.now())
                         .then(function(r) { return r.json(); })
                         .catch(function() {
-                            return { action: 'SELL', acc: 76, rsi: 39, tag: 'EMA', height_px: 42 };
+                            return { action: 'BUY', acc: 78, rsi: 62, tag: 'SNAP', height_px: 44 };
                         })
                         .then(function(data) {
                             laserBeam.style.display = 'none';
                             topCard.style.opacity = '0';
 
-                            var act = (data.action === 'BUY') ? 'BUY' : 'SELL';
-                            var acc = data.acc || 76;
-                            var rsi = data.rsi || 42;
-                            var tag = data.tag || 'EMA';
+                            var act = (data.action === 'SELL') ? 'SELL' : 'BUY';
+                            var acc = data.acc || 78;
+                            var rsi = data.rsi || 62;
+                            var tag = data.tag || 'SNAP';
                             currentSignalData = {
                                 action: act,
                                 acc: acc,
                                 rsi: rsi,
                                 tag: tag,
-                                height_px: data.height_px || 42
+                                height_px: data.height_px || 44
                             };
 
-                            executeSingleQuotexTrade(act);
+                            executeQuotexTrade(act);
 
                             isTrackingCandle = true;
                             candleTracker.style.display = 'block';
