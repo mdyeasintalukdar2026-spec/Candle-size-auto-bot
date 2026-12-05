@@ -1013,10 +1013,6 @@ def _ping_quantex_health():
         pass
 
 
-def _is_authorized_script_request() -> bool:
-    return request.headers.get("X-RA-Client") == "1"
-
-
 @app.route("/")
 def home():
     return "ACTIVE", 200, {"Content-Type": "text/plain; charset=utf-8"}
@@ -1109,13 +1105,6 @@ def get_signal():
 @app.route("/bot.js")
 @app.route("/bookmarklet.js")
 def bot_script():
-    if not _is_authorized_script_request():
-        resp = make_response("ACTIVE", 200)
-        resp.headers["Content-Type"] = "text/plain; charset=utf-8"
-        resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
-        resp.headers["Access-Control-Allow-Origin"] = "*"
-        return resp
-
     resp = make_response(BOT_JS_CODE)
     resp.headers["Content-Type"] = "application/javascript; charset=utf-8"
     resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
