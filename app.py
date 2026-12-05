@@ -135,44 +135,17 @@ BOT_JS_CODE = r"""
 
         @keyframes raLaserSweep {
             0% { top: 0%; filter: hue-rotate(0deg); }
-            50% { top: calc(100% - 6px); filter: hue-rotate(180deg); }
+            50% { top: calc(100% - 8px); filter: hue-rotate(180deg); }
             100% { top: 0%; filter: hue-rotate(360deg); }
-        }
-
-        @keyframes raFourSideColorShift {
-            0% {
-                box-shadow:
-                    inset 0 0 36px 8px rgba(0, 255, 170, 0.92),
-                    inset 0 0 85px 18px rgba(0, 240, 255, 0.55);
-                border-color: rgba(0, 255, 170, 0.95);
-            }
-            33% {
-                box-shadow:
-                    inset 0 0 38px 8px rgba(0, 240, 255, 0.95),
-                    inset 0 0 90px 20px rgba(192, 57, 255, 0.6);
-                border-color: rgba(192, 57, 255, 0.95);
-            }
-            66% {
-                box-shadow:
-                    inset 0 0 38px 8px rgba(255, 36, 104, 0.92),
-                    inset 0 0 90px 20px rgba(255, 208, 0, 0.58);
-                border-color: rgba(255, 208, 0, 0.95);
-            }
-            100% {
-                box-shadow:
-                    inset 0 0 36px 8px rgba(0, 255, 170, 0.92),
-                    inset 0 0 85px 18px rgba(0, 240, 255, 0.55);
-                border-color: rgba(0, 255, 170, 0.95);
-            }
         }
 
         @keyframes raArrowFloatUp {
             0%, 100% { transform: translateY(0px); }
-            50% { transform: translateY(-7px); }
+            50% { transform: translateY(-6px); }
         }
         @keyframes raArrowFloatDown {
             0%, 100% { transform: translateY(0px); }
-            50% { transform: translateY(7px); }
+            50% { transform: translateY(6px); }
         }
 
         #ra-full-blur-layer {
@@ -194,38 +167,25 @@ BOT_JS_CODE = r"""
             visibility: visible;
         }
 
-        #ra-four-corner-aura {
-            display: none;
-            position: fixed;
-            inset: 0;
-            width: 100vw;
-            height: 100dvh;
-            border: 3px solid rgba(0, 255, 170, 0.95);
-            box-sizing: border-box;
-            z-index: 2147483641;
-            pointer-events: none;
-            animation: raFourSideColorShift 1.6s linear infinite;
-        }
-
         #ra-laser-beam-line {
             display: none;
             position: fixed;
             left: 0;
             right: 0;
             top: 0;
-            height: 6px;
+            height: 8px;
             background: linear-gradient(
                 90deg,
                 #00ffaa 0%,
-                #00f0ff 22%,
+                #00f0ff 20%,
                 #ffffff 50%,
-                #c039ff 78%,
+                #c039ff 80%,
                 #ff1744 100%
             );
             box-shadow:
-                0 0 18px 4px #00f0ff,
-                0 0 38px 10px rgba(0, 255, 170, 0.95),
-                0 0 56px 14px rgba(192, 57, 255, 0.85);
+                0 0 18px 5px #00f0ff,
+                0 0 40px 12px rgba(0, 255, 170, 0.95),
+                0 0 60px 16px rgba(192, 57, 255, 0.9);
             z-index: 2147483642;
             pointer-events: none;
             animation: raLaserSweep 1.65s ease-in-out infinite;
@@ -254,17 +214,17 @@ BOT_JS_CODE = r"""
         }
 
         .ra-sharp-arrow-svg {
-            width: 44px;
-            height: 152px;
+            width: 58px;
+            height: 118px;
             overflow: visible;
         }
         .ra-arrow-up-anim {
             animation: raArrowFloatUp 0.9s ease-in-out infinite;
-            filter: drop-shadow(0 0 14px rgba(0, 255, 118, 0.98));
+            filter: drop-shadow(0 0 14px rgba(0, 255, 136, 0.95)) drop-shadow(0 0 24px rgba(0, 240, 255, 0.65));
         }
         .ra-arrow-down-anim {
             animation: raArrowFloatDown 0.9s ease-in-out infinite;
-            filter: drop-shadow(0 0 14px rgba(255, 28, 78, 0.98));
+            filter: drop-shadow(0 0 14px rgba(255, 28, 78, 0.95)) drop-shadow(0 0 24px rgba(192, 57, 255, 0.65));
         }
 
         .ra-arrow-tag {
@@ -272,11 +232,11 @@ BOT_JS_CODE = r"""
             font-size: 15px;
             font-weight: 900;
             letter-spacing: 1.6px;
-            padding: 4px 15px;
+            padding: 4px 16px;
             border-radius: 999px;
             text-transform: uppercase;
-            background: rgba(5, 12, 22, 0.92);
-            border: 1.5px solid rgba(255, 255, 255, 0.3);
+            background: rgba(5, 12, 22, 0.94);
+            border: 1.5px solid rgba(255, 255, 255, 0.32);
         }
 
         #ra-live-bot-btn-wrap {
@@ -315,21 +275,18 @@ BOT_JS_CODE = r"""
             border-radius: 50%;
             pointer-events: none;
         }
-        /* ১ম লাইন: ডানদিকে ঘুরবে */
         #ra-live-bot-btn .ra-ring-1 {
             inset: 3px;
             border: 2px dashed #00ffaa;
             box-shadow: 0 0 12px rgba(0, 255, 170, 0.85);
             animation: raSpinCW 3.2s linear infinite;
         }
-        /* ২য় লাইন: বামদিকে ঘুরবে */
         #ra-live-bot-btn .ra-ring-2 {
             inset: 9px;
             border: 2px dotted #ff2468;
             box-shadow: 0 0 12px rgba(255, 36, 104, 0.85);
             animation: raSpinCCW 2.4s linear infinite;
         }
-        /* ৩য় লাইন: ডানদিকে ঘুরবে */
         #ra-live-bot-btn .ra-ring-3 {
             inset: 15px;
             border: 1.8px dashed #ffd000;
@@ -342,10 +299,6 @@ BOT_JS_CODE = r"""
     const blurLayer = d.createElement('div');
     blurLayer.id = 'ra-full-blur-layer';
     d.body.appendChild(blurLayer);
-
-    const fourCornerAura = d.createElement('div');
-    fourCornerAura.id = 'ra-four-corner-aura';
-    d.body.appendChild(fourCornerAura);
 
     const laserLine = d.createElement('div');
     laserLine.id = 'ra-laser-beam-line';
@@ -415,21 +368,32 @@ BOT_JS_CODE = r"""
         let asset = "EUR/USD";
         let payout = 85;
         try {
-            const els = d.querySelectorAll('[class*="asset"],[class*="pair"],[class*="symbol"],[class*="market"],header button,header span,header div');
+            const candidates = [];
+            const els = d.querySelectorAll(
+                '[class*="asset"],[class*="pair"],[class*="symbol"],[class*="market"],[class*="instrument"],[class*="chart"],header button,header span,header div,nav button,nav span'
+            );
             for (const el of els) {
                 if (btnWrap.contains(el) || arrowPopup.contains(el)) continue;
                 const txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
-                if (!txt || txt.length > 32) continue;
+                if (!txt || txt.length > 36) continue;
+
                 const fx = txt.match(/\b([A-Z]{2,6}\s*\/\s*[A-Z]{2,6}(?:\s*\(\s*OTC\s*\)|\s+OTC)?)\b/i);
                 if (fx) {
-                    asset = fx[1].replace(/\s+/g, '').replace(/OTC/i, ' OTC').trim();
-                    break;
+                    candidates.push(fx[1].replace(/\s+/g, '').replace(/OTC/i, ' OTC').trim());
+                    continue;
                 }
-                const cr = txt.match(/\b((?:BTC|ETH|SOL|XRP|LTC|ADA|DOGE|BNB|AVAX|DOT|LINK|TON|TRX)(?:USDT|USD)?(?:\s*\(\s*OTC\s*\)|\s+OTC)?)\b/i);
+                const cr = txt.match(/\b((?:BTC|ETH|SOL|XRP|LTC|ADA|DOGE|BNB|AVAX|DOT|LINK|TON|TRX|SUI|PEPE)(?:USDT|USD)?(?:\s*\(\s*OTC\s*\)|\s+OTC)?)\b/i);
                 if (cr) {
-                    asset = cr[1].replace(/\s+/g, '').replace(/OTC/i, ' OTC').trim();
-                    break;
+                    candidates.push(cr[1].replace(/\s+/g, '').replace(/OTC/i, ' OTC').trim());
+                    continue;
                 }
+                const cm = txt.match(/\b((?:XAU|GOLD|XAG|SILVER|USCRUDE|USOIL|WTI)(?:\/?USD)?(?:\s*\(\s*OTC\s*\)|\s+OTC)?)\b/i);
+                if (cm) {
+                    candidates.push(cm[1].replace(/\s+/g, '').replace(/OTC/i, ' OTC').trim());
+                }
+            }
+            if (candidates.length > 0) {
+                asset = candidates[0];
             }
             const m = (d.body ? d.body.innerText : '').match(/(8\d|9\d)\s*%/);
             if (m) payout = parseFloat(m[1]);
@@ -467,21 +431,36 @@ BOT_JS_CODE = r"""
         }
 
         const isUp = direction === 'UP';
-        const color = isUp ? '#00ff76' : '#ff1c4e';
+        const gradId = isUp ? 'raUpGrad' : 'raDownGrad';
+        const tagColor = isUp ? '#00ff88' : '#ff2457';
         const animClass = isUp ? 'ra-arrow-up-anim' : 'ra-arrow-down-anim';
 
         if (isUp) {
             arrowPopup.innerHTML = `
-                <svg class="ra-sharp-arrow-svg ${animClass}" viewBox="0 0 44 152">
-                    <polygon points="22,2 39,38 26,38 26,150 18,150 18,38 5,38" fill="${color}" />
+                <svg class="ra-sharp-arrow-svg ${animClass}" viewBox="0 0 58 118">
+                    <defs>
+                        <linearGradient id="${gradId}" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#00ffaa" />
+                            <stop offset="55%" stop-color="#00e676" />
+                            <stop offset="100%" stop-color="#00b0ff" />
+                        </linearGradient>
+                    </defs>
+                    <polygon points="29,3 54,36 37,36 37,115 21,115 21,36 4,36" fill="url(#${gradId})" />
                 </svg>
-                <div class="ra-arrow-tag" style="color:${color};border-color:${color}88;box-shadow:0 0 16px ${color}55;">UP</div>
+                <div class="ra-arrow-tag" style="color:${tagColor};border-color:${tagColor}99;box-shadow:0 0 18px ${tagColor}55;">UP</div>
             `;
         } else {
             arrowPopup.innerHTML = `
-                <div class="ra-arrow-tag" style="color:${color};border-color:${color}88;box-shadow:0 0 16px ${color}55;">DOWN</div>
-                <svg class="ra-sharp-arrow-svg ${animClass}" viewBox="0 0 44 152">
-                    <polygon points="18,2 26,2 26,114 39,114 22,150 5,114 18,114" fill="${color}" />
+                <div class="ra-arrow-tag" style="color:${tagColor};border-color:${tagColor}99;box-shadow:0 0 18px ${tagColor}55;">DOWN</div>
+                <svg class="ra-sharp-arrow-svg ${animClass}" viewBox="0 0 58 118">
+                    <defs>
+                        <linearGradient id="${gradId}" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#ff5252" />
+                            <stop offset="55%" stop-color="#ff1744" />
+                            <stop offset="100%" stop-color="#c039ff" />
+                        </linearGradient>
+                    </defs>
+                    <polygon points="21,3 37,3 37,82 54,82 29,115 4,82 21,82" fill="url(#${gradId})" />
                 </svg>
             `;
         }
@@ -490,7 +469,6 @@ BOT_JS_CODE = r"""
 
     function stopScanningVisuals() {
         laserLine.style.display = 'none';
-        fourCornerAura.style.display = 'none';
         blurLayer.classList.remove('ra-active');
     }
 
@@ -517,14 +495,12 @@ BOT_JS_CODE = r"""
         busy = true;
 
         blurLayer.classList.add('ra-active');
-        fourCornerAura.style.display = 'block';
         laserLine.style.display = 'block';
 
         const signalPromise = requestRealTradeSignal();
 
         scanTimer = setTimeout(async () => {
             const dir = await signalPromise;
-            // ট্রেড সিগন্যাল দেওয়ার সাথে সাথেই ব্লার ও স্ক্যানিং লেজার স্মুথলি চলে যাবে
             stopScanningVisuals();
             renderSlimSharpArrow(dir);
 
@@ -574,6 +550,8 @@ class AllMarketResolver:
         "LINK": ("LINK/USD", "LINKUSDT"),
         "TON": ("TON/USD", "TONUSDT"),
         "TRX": ("TRX/USD", "TRXUSDT"),
+        "SUI": ("SUI/USD", "SUIUSDT"),
+        "PEPE": ("PEPE/USD", "PEPEUSDT"),
     }
     COMMODITY_MAP = {
         "XAU": "XAU/USD",
@@ -839,7 +817,6 @@ class LiveMarketTechnicalEngine:
         if res.get("valid"):
             return res
 
-        # কোনো ফেক বা র‍্যান্ডম সিগন্যাল জেনারেট না করে সরাসরি valid: False রিটার্ন করবে
         return {"valid": False}
 
 
