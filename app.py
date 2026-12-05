@@ -245,8 +245,8 @@ BOT_JS_CODE = r"""
 
         #ra-live-bot-btn-wrap {
             position: fixed;
-            left: 72%;
-            top: 62%;
+            left: 16px;
+            top: 16px;
             width: 78px;
             height: 78px;
             z-index: 2147483646;
@@ -324,6 +324,60 @@ BOT_JS_CODE = r"""
     `;
     d.body.appendChild(btnWrap);
 
+    function getViewportBounds() {
+        const vv = window.visualViewport;
+        const w = vv ? vv.width : window.innerWidth;
+        const h = vv ? vv.height : window.innerHeight;
+        const ox = vv ? vv.offsetLeft : 0;
+        const oy = vv ? vv.offsetTop : 0;
+        return { w, h, ox, oy };
+    }
+
+    function placeButtonAccurate() {
+        const b = getViewportBounds();
+        const pad = 12;
+        const bw = btnWrap.offsetWidth || 78;
+        const bh = btnWrap.offsetHeight || 78;
+        const defaultX = b.ox + Math.max(pad, Math.min(b.w - bw - pad, b.w * 0.72));
+        const defaultY = b.oy + Math.max(pad, Math.min(b.h - bh - pad, b.h * 0.62));
+        btnWrap.style.left = `${defaultX}px`;
+        btnWrap.style.top = `${defaultY}px`;
+    }
+
+    function clampButtonToScreen() {
+        const b = getViewportBounds();
+        const pad = 6;
+        const bw = btnWrap.offsetWidth || 78;
+        const bh = btnWrap.offsetHeight || 78;
+        const curLeft = parseFloat(btnWrap.style.left);
+        const curTop = parseFloat(btnWrap.style.top);
+        if (!Number.isNaN(curLeft) && !Number.isNaN(curTop)) {
+            const nx = Math.max(b.ox + pad, Math.min(b.ox + b.w - bw - pad, curLeft));
+            const ny = Math.max(b.oy + pad, Math.min(b.oy + b.h - bh - pad, curTop));
+            btnWrap.style.left = `${nx}px`;
+            btnWrap.style.top = `${ny}px`;
+        }
+    }
+
+    function centerPopupAccurate() {
+        const b = getViewportBounds();
+        arrowPopup.style.left = `${b.ox + b.w / 2}px`;
+        arrowPopup.style.top = `${b.oy + b.h / 2}px`;
+    }
+
+    placeButtonAccurate();
+    centerPopupAccurate();
+    window.addEventListener('resize', () => {
+        clampButtonToScreen();
+        centerPopupAccurate();
+    }, { passive: true });
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', () => {
+            clampButtonToScreen();
+            centerPopupAccurate();
+        }, { passive: true });
+    }
+
     const botBtn = d.getElementById('ra-live-bot-btn');
     let dragState = null;
     let moved = false;
@@ -352,8 +406,10 @@ BOT_JS_CODE = r"""
             moved = true;
         }
         if (moved) {
-            const nx = Math.max(0, Math.min(window.innerWidth - btnWrap.offsetWidth, e.clientX - dragState.ox));
-            const ny = Math.max(0, Math.min(window.innerHeight - btnWrap.offsetHeight, e.clientY - dragState.oy));
+            const b = getViewportBounds();
+            const pad = 6;
+            const nx = Math.max(b.ox + pad, Math.min(b.ox + b.w - btnWrap.offsetWidth - pad, e.clientX - dragState.ox));
+            const ny = Math.max(b.oy + pad, Math.min(b.oy + b.h - btnWrap.offsetHeight - pad, e.clientY - dragState.oy));
             btnWrap.style.left = `${nx}px`;
             btnWrap.style.top = `${ny}px`;
         }
@@ -426,6 +482,7 @@ BOT_JS_CODE = r"""
     }
 
     function renderSlimSharpArrow(direction) {
+        centerPopupAccurate();
         if (!direction) {
             arrowPopup.innerHTML = `
                 <div class="ra-arrow-tag" style="color:#ffd000;border-color:#ffd00088;box-shadow:0 0 16px #ffd00055;">NO LIVE DATA</div>
@@ -498,6 +555,7 @@ BOT_JS_CODE = r"""
         arrowPopup.innerHTML = '';
         busy = true;
 
+        centerPopupAccurate();
         blurLayer.classList.add('ra-active');
         laserLine.style.display = 'block';
 
