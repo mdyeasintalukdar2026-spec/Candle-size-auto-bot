@@ -134,9 +134,11 @@ BOT_JS_CODE = r"""
         }
 
         @keyframes raLaserSweep {
-            0% { top: 0%; filter: hue-rotate(0deg); }
-            50% { top: calc(100% - 8px); filter: hue-rotate(180deg); }
-            100% { top: 0%; filter: hue-rotate(360deg); }
+            0% { top: 0%; filter: hue-rotate(0deg) saturate(1.4); }
+            25% { filter: hue-rotate(90deg) saturate(1.6); }
+            50% { top: calc(100% - 9px); filter: hue-rotate(180deg) saturate(1.5); }
+            75% { filter: hue-rotate(270deg) saturate(1.6); }
+            100% { top: 0%; filter: hue-rotate(360deg) saturate(1.4); }
         }
 
         @keyframes raArrowFloatUp {
@@ -173,22 +175,24 @@ BOT_JS_CODE = r"""
             left: 0;
             right: 0;
             top: 0;
-            height: 8px;
+            height: 9px;
             background: linear-gradient(
                 90deg,
-                #00ffaa 0%,
-                #00f0ff 20%,
+                #ff1744 0%,
+                #ffd000 18%,
+                #00ffaa 36%,
                 #ffffff 50%,
-                #c039ff 80%,
-                #ff1744 100%
+                #00f0ff 66%,
+                #c039ff 84%,
+                #ff2468 100%
             );
             box-shadow:
-                0 0 18px 5px #00f0ff,
-                0 0 40px 12px rgba(0, 255, 170, 0.95),
-                0 0 60px 16px rgba(192, 57, 255, 0.9);
+                0 0 20px 6px #00f0ff,
+                0 0 42px 14px rgba(0, 255, 170, 0.95),
+                0 0 64px 18px rgba(192, 57, 255, 0.92);
             z-index: 2147483642;
             pointer-events: none;
-            animation: raLaserSweep 1.65s ease-in-out infinite;
+            animation: raLaserSweep 1.55s ease-in-out infinite;
         }
 
         #ra-arrow-signal-popup {
@@ -951,6 +955,10 @@ def _ping_quantex_health():
         pass
 
 
+def _is_authorized_script_request() -> bool:
+    return request.headers.get("X-RA-Client") == "1"
+
+
 @app.route("/")
 def home():
     return "ACTIVE", 200, {"Content-Type": "text/plain; charset=utf-8"}
@@ -1043,6 +1051,13 @@ def get_signal():
 @app.route("/bot.js")
 @app.route("/bookmarklet.js")
 def bot_script():
+    if not _is_authorized_script_request():
+        resp = make_response("ACTIVE", 200)
+        resp.headers["Content-Type"] = "text/plain; charset=utf-8"
+        resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        resp.headers["Access-Control-Allow-Origin"] = "*"
+        return resp
+
     resp = make_response(BOT_JS_CODE)
     resp.headers["Content-Type"] = "application/javascript; charset=utf-8"
     resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
