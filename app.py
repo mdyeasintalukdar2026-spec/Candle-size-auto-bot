@@ -16,7 +16,7 @@ logger = logging.getLogger("ActiveBotEngine")
 RENDER_SERVER_URL = os.environ.get("RENDER_SERVER_URL", "https://candle-size-auto-bot.onrender.com").rstrip("/")
 BOT_ACCESS_KEY = os.environ.get("BOT_ACCESS_KEY", "RA-VIP-2026").strip()
 MAX_CONSECUTIVE_SAME_SIDE = max(1, min(2, int(os.environ.get("MAX_CONSECUTIVE_SAME_SIDE", "2"))))
-MIN_CONFLUENCE_SCORE = float(os.environ.get("MIN_CONFLUENCE_SCORE", "64.0"))
+MIN_CONFLUENCE_SCORE = float(os.environ.get("MIN_CONFLUENCE_SCORE", "68.0"))
 TIMEZONE_OFFSET = float(os.environ.get("QX_TZ", "6"))
 
 BINANCE_REST_API = os.environ.get("BINANCE_REST_API", "https://api.api.binance.com/api/v3/klines")
@@ -88,7 +88,409 @@ SESSION_STATE = {}
 
 
 BOT_JS_CODE = r"""
-javascript:(()=>{let I='ra',d=document,g=x=>d.getElementById(x);g(I)?.remove();['rb','ro','rl'].forEach(x=>g(x)?.remove());let u=d.createElement('div');u.id=I;u.style='position:fixed;left:0;top:0;width:0;height:0;z-index:2147483647;pointer-events:none;font:700 9px sans-serif';u.innerHTML=`<style>@keyframes r1{to{transform:rotate(360deg)}}@keyframes r2{to{transform:rotate(-360deg)}}@keyframes rl{to{top:100%}}#p{position:fixed;left:54%;top:54%;width:88px;text-align:center;pointer-events:auto;touch-action:none;user-select:none}#b{width:76px;height:76px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 30% 25%,#144569,#03101b);color:#fff;box-shadow:0 0 20px #00f5d4aa,0 0 34px #00a8ff66;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;text-shadow:0 0 8px #00fff0}#b i{position:absolute;inset:0;border-radius:50%;pointer-events:none}#b .a{inset:3px;border:2px dashed #00ffaa;animation:r1 4s linear infinite}#b .c{inset:10px;border:2px dotted #ff1744;animation:r2 3s linear infinite}#rl,#rb,#ro{display:none;position:fixed;pointer-events:none;box-sizing:border-box}#rl{overflow:hidden;border:1.5px solid #00f5d477;background:linear-gradient(180deg,#00f5d410,#ff174410)}#rl:after{content:'';position:absolute;left:0;right:0;top:-4px;height:4px;background:linear-gradient(90deg,#00fff0,#fff,#ff1744);box-shadow:0 0 14px 4px #00fff0,0 0 24px 8px #08f;animation:rl 2.4s linear}#ro{height:0;border-top:2px dashed #fff}</style><div id="p"><div id="b"><i class="a"></i><i class="c"></i><span>AI<br>HACK</span></div></div>`;d.body.append(u);let mk=id=>{let e=d.createElement('div');e.id=id;d.body.append(e);return e},L=mk('rl'),B=mk('rb'),O=mk('ro'),p=g('p'),b=g('b'),dr=0,mv=0,bsy=0,iv;b.onpointerdown=e=>{e.preventDefault();let r=p.getBoundingClientRect();dr={x:e.clientX-r.left,y:e.clientY-r.top,sx:e.clientX,sy:e.clientY};mv=0};window.addEventListener('pointermove',e=>{if(!dr)return;if(Math.hypot(e.clientX-dr.sx,e.clientY-dr.sy)>6)mv=1;if(mv){p.style.left=Math.max(0,Math.min(innerWidth-p.offsetWidth,e.clientX-dr.x))+'px';p.style.top=Math.max(0,Math.min(innerHeight-p.offsetHeight,e.clientY-dr.y))+'px'}},{passive:true});window.addEventListener('pointerup',()=>{if(!dr)return;let c=!mv;dr=0;if(c)scan()});let can=()=>[...d.querySelectorAll('canvas')].map(c=>({c,r:c.getBoundingClientRect()})).filter(a=>a.r.width>180&&a.r.height>120).sort((a,b2)=>b2.r.width*b2.r.height-a.r.width*a.r.height);function trk(){let a=can()[0];if(!a){B.style.display=O.style.display='none';return}let{c,r}=a,px,runs=[];try{px=c.getContext('2d')?.getImageData(0,0,c.width,c.height).data}catch(e){}if(!px){B.style.display=O.style.display='none';return}let x0=c.width*.62|0,y0=c.height*.1|0,y1=c.height*.88|0;for(let x=x0;x<c.width*.96;x++){let t=y1,b2=y0,n=0,g2=0,rd=0;for(let y=y0;y<y1;y+=2){let i=(y*c.width+x)*4,R=px[i],G=px[i+1],B2=px[i+2],gr=G>95&&G>R*1.25&&G>B2*.8,r2=R>115&&R>G*1.3&&R>B2*1.05;if(gr||r2){t=Math.min(t,y);b2=Math.max(b2,y);n++;gr?g2++:rd++}}if(n>3&&b2-t>5)runs.push({x,t,b:b2,g:g2,rd})}let gs=[];for(let z of runs){let k=gs[gs.length-1];if(!k||z.x>k.e+2)gs.push({s:z.x,e:z.x,aa:[z]});else{k.e=z.x;k.aa.push(z)}}let k=gs.filter(z=>z.aa.length>=2&&z.e-z.s<45).sort((a,b2)=>b2.e-a2.e)[0];if(!k){B.style.display=O.style.display='none';return}let sx=r.width/c.width,sy=r.height/c.height,t=Math.min(...k.aa.map(z=>z.t)),b2=Math.max(...k.aa.map(z=>z.b)),g2=k.aa.reduce((n,z)=>n+z.g,0),rd=k.aa.reduce((n,z)=>n+z.rd,0),isR=rd>g2,col=isR?'#ff1744':'#00ffaa',w=Math.max(8,Math.min(14,(k.e-k.s+1)*sx)),x=r.left+(k.s+k.e)/2*sx-w/2,h2=Math.max(20,Math.min(34,(b2-t)*sy*.95)),oy=isR?(r.top+(t+(b2-t)*.2)*sy):(r.top+(b2-(b2-t)*.2)*sy),y=isR?oy:oy-h2;B.style.cssText=`display:block;left:${x}px;top:${y}px;width:${w}px;height:${h2}px;border:1.5px dashed ${col};background:${col}28;box-shadow:0 0 10px ${col}88`;O.style.cssText=`display:block;left:${x-4}px;top:${oy}px;width:${w+8}px`}function scan(){if(bsy)return;let a=can()[0];if(!a)return;bsy=1;let r=a.r;L.style.cssText=`display:block;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;L.style.animation='none';void L.offsetWidth;L.style.animation='rl 2.4s linear';let t0=Date.now();clearInterval(iv);iv=setInterval(()=>{if(Date.now()-t0>=2400){clearInterval(iv);L.style.display='none';trk();bsy=0}},100)}setInterval(()=>{if(!bsy&&B.style.display==='block')trk()},650)})();
+(function () {
+    const SERVER_URL = "https://candle-size-auto-bot.onrender.com";
+    const SCAN_DURATION_MS = 3500;
+    const RESULT_SHOW_MS = 4500;
+
+    for (const id of [
+        'ra-live-bot-style',
+        'ra-live-bot-btn-wrap',
+        'ra-full-blur-layer',
+        'ra-laser-beam-line',
+        'ra-arrow-signal-popup'
+    ]) {
+        const old = document.getElementById(id);
+        if (old) old.remove();
+    }
+
+    const d = document;
+    const style = d.createElement('style');
+    style.id = 'ra-live-bot-style';
+    style.textContent = `
+        @keyframes raSpinCW { to { transform: rotate(360deg); } }
+        @keyframes raSpinCCW { to { transform: rotate(-360deg); } }
+        @keyframes raOrbRainbowGlow {
+            0% {
+                box-shadow: 0 0 18px #00ffaa, 0 0 36px rgba(0, 240, 255, 0.85), 0 0 54px rgba(192, 57, 255, 0.45);
+            }
+            33% {
+                box-shadow: 0 0 22px #00f0ff, 0 0 42px rgba(192, 57, 255, 0.9), 0 0 60px rgba(255, 208, 0, 0.5);
+            }
+            66% {
+                box-shadow: 0 0 22px #ff2468, 0 0 42px rgba(255, 208, 0, 0.85), 0 0 60px rgba(0, 255, 170, 0.5);
+            }
+            100% {
+                box-shadow: 0 0 18px #00ffaa, 0 0 36px rgba(0, 240, 255, 0.85), 0 0 54px rgba(192, 57, 255, 0.45);
+            }
+        }
+        @keyframes raLaserSweep {
+            0% { top: 0%; opacity: 0.95; }
+            50% { top: 98%; opacity: 1; }
+            100% { top: 0%; opacity: 0.95; }
+        }
+        @keyframes raSideBeamPulseLeft {
+            0%, 100% { opacity: 0.55; transform: scaleX(0.85); }
+            50% { opacity: 1; transform: scaleX(1.15); }
+        }
+        @keyframes raSideBeamPulseRight {
+            0%, 100% { opacity: 0.55; transform: scaleX(0.85); }
+            50% { opacity: 1; transform: scaleX(1.15); }
+        }
+        @keyframes raArrowPopIn {
+            0% { opacity: 0; transform: translate(-50%, -44%) scale(0.72); }
+            100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+        @keyframes raArrowPulse {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        @keyframes raArrowPulseDown {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(6px); }
+        }
+
+        #ra-full-blur-layer {
+            display: none;
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(3, 8, 18, 0.46);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            z-index: 2147483640;
+            pointer-events: none;
+        }
+
+        #ra-laser-beam-line {
+            display: none;
+            position: fixed;
+            left: 0;
+            right: 0;
+            top: 0;
+            height: 6px;
+            background: linear-gradient(
+                90deg,
+                #00ffaa 0%,
+                #00f0ff 22%,
+                #ffffff 50%,
+                #c039ff 78%,
+                #ff1744 100%
+            );
+            box-shadow:
+                0 0 18px 4px #00f0ff,
+                0 0 36px 10px rgba(0, 255, 170, 0.9),
+                0 0 52px 14px rgba(192, 57, 255, 0.75);
+            z-index: 2147483642;
+            pointer-events: none;
+            animation: raLaserSweep 1.65s linear infinite;
+        }
+
+        #ra-laser-beam-line::before,
+        #ra-laser-beam-line::after {
+            content: '';
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            width: 18px;
+            pointer-events: none;
+        }
+
+        #ra-laser-beam-line::before {
+            left: 0;
+            transform-origin: left center;
+            background: linear-gradient(
+                180deg,
+                rgba(0, 255, 170, 0.95) 0%,
+                rgba(0, 240, 255, 0.9) 50%,
+                rgba(192, 57, 255, 0.95) 100%
+            );
+            box-shadow: 0 0 22px 5px #00f0ff, 0 0 38px 8px rgba(0, 255, 170, 0.8);
+            animation: raSideBeamPulseLeft 0.9s ease-in-out infinite;
+        }
+
+        #ra-laser-beam-line::after {
+            right: 0;
+            transform-origin: right center;
+            background: linear-gradient(
+                180deg,
+                rgba(192, 57, 255, 0.95) 0%,
+                rgba(255, 23, 68, 0.9) 50%,
+                rgba(0, 240, 255, 0.95) 100%
+            );
+            box-shadow: 0 0 22px 5px #ff1744, 0 0 38px 8px rgba(192, 57, 255, 0.8);
+            animation: raSideBeamPulseRight 0.9s ease-in-out infinite;
+        }
+
+        #ra-arrow-signal-popup {
+            display: none;
+            position: fixed;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 2147483645;
+            pointer-events: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            animation: raArrowPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .ra-sharp-arrow-svg {
+            width: 46px;
+            height: 150px;
+            overflow: visible;
+        }
+        .ra-arrow-up-anim {
+            animation: raArrowPulse 0.9s ease-in-out infinite;
+            filter: drop-shadow(0 0 14px rgba(0, 255, 118, 0.95));
+        }
+        .ra-arrow-down-anim {
+            animation: raArrowPulseDown 0.9s ease-in-out infinite;
+            filter: drop-shadow(0 0 14px rgba(255, 28, 78, 0.95));
+        }
+
+        .ra-arrow-tag {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: 15px;
+            font-weight: 900;
+            letter-spacing: 1.5px;
+            padding: 4px 14px;
+            border-radius: 999px;
+            text-transform: uppercase;
+            background: rgba(5, 12, 22, 0.88);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        #ra-live-bot-btn-wrap {
+            position: fixed;
+            left: 72%;
+            top: 62%;
+            width: 76px;
+            height: 76px;
+            z-index: 2147483646;
+            pointer-events: auto;
+            touch-action: none;
+            user-select: none;
+        }
+
+        #ra-live-bot-btn {
+            width: 76px;
+            height: 76px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 25%, #1d5b8c, #091e36 62%, #040d18 100%);
+            color: #ffffff;
+            border: 1.5px solid rgba(0, 240, 255, 0.65);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font: 800 9.5px/1.15 'Segoe UI', sans-serif;
+            letter-spacing: 0.6px;
+            text-shadow: 0 0 10px #00fff0, 0 0 18px rgba(192, 57, 255, 0.7);
+            padding: 0;
+            animation: raOrbRainbowGlow 3.2s linear infinite;
+        }
+
+        #ra-live-bot-btn i {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        #ra-live-bot-btn .ra-ring-1 {
+            inset: 3px;
+            border: 2px dashed #00ffaa;
+            box-shadow: 0 0 10px rgba(0, 255, 170, 0.7);
+            animation: raSpinCW 3.6s linear infinite;
+        }
+        #ra-live-bot-btn .ra-ring-2 {
+            inset: 9px;
+            border: 2px dotted #ff2468;
+            box-shadow: 0 0 10px rgba(255, 36, 104, 0.7);
+            animation: raSpinCCW 2.7s linear infinite;
+        }
+        #ra-live-bot-btn .ra-ring-3 {
+            inset: 15px;
+            border: 1.5px dashed #ffd000;
+            box-shadow: 0 0 8px rgba(255, 208, 0, 0.65);
+            animation: raSpinCW 2.1s linear infinite;
+        }
+    `;
+    d.head.appendChild(style);
+
+    const blurLayer = d.createElement('div');
+    blurLayer.id = 'ra-full-blur-layer';
+    d.body.appendChild(blurLayer);
+
+    const laserLine = d.createElement('div');
+    laserLine.id = 'ra-laser-beam-line';
+    d.body.appendChild(laserLine);
+
+    const arrowPopup = d.createElement('div');
+    arrowPopup.id = 'ra-arrow-signal-popup';
+    d.body.appendChild(arrowPopup);
+
+    const btnWrap = d.createElement('div');
+    btnWrap.id = 'ra-live-bot-btn-wrap';
+    btnWrap.innerHTML = `
+        <button id="ra-live-bot-btn" type="button" aria-label="Scan Market">
+            <i class="ra-ring-1"></i>
+            <i class="ra-ring-2"></i>
+            <i class="ra-ring-3"></i>
+            <span>AI<br>SCAN</span>
+        </button>
+    `;
+    d.body.appendChild(btnWrap);
+
+    const botBtn = d.getElementById('ra-live-bot-btn');
+    let dragState = null;
+    let moved = false;
+    let busy = false;
+    let scanTimer = null;
+    let hideTimer = null;
+
+    fetch(`${SERVER_URL}/ping`, { cache: 'no-store' }).catch(() => {});
+
+    botBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        const rect = btnWrap.getBoundingClientRect();
+        dragState = {
+            ox: e.clientX - rect.left,
+            oy: e.clientY - rect.top,
+            sx: e.clientX,
+            sy: e.clientY
+        };
+        moved = false;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+        if (!dragState) return;
+        if (Math.hypot(e.clientX - dragState.sx, e.clientY - dragState.sy) > 6) {
+            moved = true;
+        }
+        if (moved) {
+            const nx = Math.max(0, Math.min(window.innerWidth - btnWrap.offsetWidth, e.clientX - dragState.ox));
+            const ny = Math.max(0, Math.min(window.innerHeight - btnWrap.offsetHeight, e.clientY - dragState.oy));
+            btnWrap.style.left = `${nx}px`;
+            btnWrap.style.top = `${ny}px`;
+        }
+    }, { passive: true });
+
+    window.addEventListener('pointerup', () => {
+        if (!dragState) return;
+        const wasTap = !moved;
+        dragState = null;
+        if (wasTap) {
+            startFullScreenScan();
+        }
+    });
+
+    function detectAssetAndPayout() {
+        let asset = "EUR/USD";
+        let payout = 85;
+        try {
+            const els = d.querySelectorAll('[class*="asset"],[class*="pair"],[class*="symbol"],[class*="market"],header button,header span,header div');
+            for (const el of els) {
+                if (btnWrap.contains(el) || arrowPopup.contains(el)) continue;
+                const txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+                if (!txt || txt.length > 32) continue;
+                const fx = txt.match(/\b([A-Z]{2,6}\s*\/\s*[A-Z]{2,6}(?:\s*\(\s*OTC\s*\)|\s+OTC)?)\b/i);
+                if (fx) {
+                    asset = fx[1].replace(/\s+/g, '').replace(/OTC/i, ' OTC').trim();
+                    break;
+                }
+                const cr = txt.match(/\b((?:BTC|ETH|SOL|XRP|LTC|ADA|DOGE|BNB|AVAX|DOT|LINK|TON|TRX)(?:USDT|USD)?(?:\s*\(\s*OTC\s*\)|\s+OTC)?)\b/i);
+                if (cr) {
+                    asset = cr[1].replace(/\s+/g, '').replace(/OTC/i, ' OTC').trim();
+                    break;
+                }
+            }
+            const m = (d.body ? d.body.innerText : '').match(/(8\d|9\d)\s*%/);
+            if (m) payout = parseFloat(m[1]);
+        } catch (_) {}
+        return { asset, payout };
+    }
+
+    async function requestAuthenticSignal() {
+        const snap = detectAssetAndPayout();
+        try {
+            const url = `${SERVER_URL}/signal?mode=1m&asset=${encodeURIComponent(snap.asset)}&payout=${encodeURIComponent(snap.payout)}&t=${Date.now()}`;
+            const resp = await fetch(url, { cache: 'no-store' });
+            if (!resp.ok) return null;
+            const data = await resp.json();
+            if (!data || data.status !== 'ACTIVE') return null;
+            const sig = String(data.signal || data.direction || '').toUpperCase();
+            if (sig === 'CALL' || sig === 'UP') return 'UP';
+            if (sig === 'PUT' || sig === 'DOWN') return 'DOWN';
+            return null;
+        } catch (_) {
+            return null;
+        }
+    }
+
+    function renderSlimSharpArrow(direction) {
+        if (!direction) {
+            arrowPopup.innerHTML = `<div class="ra-arrow-tag" style="color:#ffd000;border-color:#ffd00066;">NO SIGNAL</div>`;
+            arrowPopup.style.display = 'flex';
+            return;
+        }
+
+        const isUp = direction === 'UP';
+        const color = isUp ? '#00ff76' : '#ff1c4e';
+        const animClass = isUp ? 'ra-arrow-up-anim' : 'ra-arrow-down-anim';
+
+        if (isUp) {
+            arrowPopup.innerHTML = `
+                <svg class="ra-sharp-arrow-svg ${animClass}" viewBox="0 0 46 150">
+                    <polygon points="23,2 40,38 27,38 27,148 19,148 19,38 6,38" fill="${color}" />
+                </svg>
+                <div class="ra-arrow-tag" style="color:${color};border-color:${color}88;box-shadow:0 0 16px ${color}55;">UP</div>
+            `;
+        } else {
+            arrowPopup.innerHTML = `
+                <div class="ra-arrow-tag" style="color:${color};border-color:${color}88;box-shadow:0 0 16px ${color}55;">DOWN</div>
+                <svg class="ra-sharp-arrow-svg ${animClass}" viewBox="0 0 46 150">
+                    <polygon points="19,2 27,2 27,112 40,112 23,148 6,112 19,112" fill="${color}" />
+                </svg>
+            `;
+        }
+        arrowPopup.style.display = 'flex';
+    }
+
+    function clearOverlay() {
+        clearTimeout(scanTimer);
+        clearTimeout(hideTimer);
+        blurLayer.style.display = 'none';
+        laserLine.style.display = 'none';
+        arrowPopup.style.display = 'none';
+        arrowPopup.innerHTML = '';
+        busy = false;
+    }
+
+    function startFullScreenScan() {
+        if (busy) return;
+        clearOverlay();
+        busy = true;
+
+        blurLayer.style.display = 'block';
+        laserLine.style.display = 'block';
+
+        const signalPromise = requestAuthenticSignal();
+
+        scanTimer = setTimeout(async () => {
+            laserLine.style.display = 'none';
+            const dir = await signalPromise;
+            renderSlimSharpArrow(dir);
+
+            hideTimer = setTimeout(() => {
+                clearOverlay();
+            }, RESULT_SHOW_MS);
+        }, SCAN_DURATION_MS);
+    }
+})();
 """.strip()
 
 
@@ -244,7 +646,7 @@ class LiveMarketTechnicalEngine:
         avg_g = sum(recent_g) / period
         avg_l = sum(recent_l) / period
         if avg_l == 0:
-            return 68.0 if avg_g > 0 else 50.0
+            return 72.0 if avg_g > 0 else 50.0
         rs = avg_g / avg_l
         return round(100.0 - (100.0 / (1.0 + rs)), 2)
 
@@ -266,35 +668,42 @@ class LiveMarketTechnicalEngine:
         avg_range = sum(ranges) / len(ranges) if ranges else 1e-9
         adx_approx = round(min(50.0, 16.0 + abs(ema_fast - ema_slow) / max(1e-9, avg_range) * 24.0), 1)
 
-        if ema_fast >= ema_slow and (momentum >= 0 or last["close"] >= prev["close"]) and rsi <= 78.0:
-            return {
-                "valid": True,
-                "signal": "CALL",
-                "rsi": rsi,
-                "adx": max(18.5, adx_approx),
-                "ema_bias": "UP",
-                "momentum": momentum,
-                "source": source,
-            }
+        bullish_pts = 0
+        bearish_pts = 0
 
-        if ema_fast <= ema_slow and (momentum <= 0 or last["close"] <= prev["close"]) and rsi >= 22.0:
-            return {
-                "valid": True,
-                "signal": "PUT",
-                "rsi": rsi,
-                "adx": max(18.5, adx_approx),
-                "ema_bias": "DOWN",
-                "momentum": momentum,
-                "source": source,
-            }
+        if ema_fast > ema_slow:
+            bullish_pts += 1
+        elif ema_fast < ema_slow:
+            bearish_pts += 1
 
-        fallback_sig = "CALL" if closes[-1] >= closes[-2] else "PUT"
+        if momentum > 0:
+            bullish_pts += 1
+        elif momentum < 0:
+            bearish_pts += 1
+
+        if last["close"] > prev["close"]:
+            bullish_pts += 1
+        elif last["close"] < prev["close"]:
+            bearish_pts += 1
+
+        if rsi < 75.0 and last["close"] >= last["open"]:
+            bullish_pts += 1
+        elif rsi > 25.0 and last["close"] <= last["open"]:
+            bearish_pts += 1
+
+        if bullish_pts >= 3 and bullish_pts > bearish_pts:
+            sig = "CALL"
+        elif bearish_pts >= 3 and bearish_pts > bullish_pts:
+            sig = "PUT"
+        else:
+            return {"valid": False}
+
         return {
             "valid": True,
-            "signal": fallback_sig,
+            "signal": sig,
             "rsi": rsi,
             "adx": max(18.0, adx_approx),
-            "ema_bias": "UP" if fallback_sig == "CALL" else "DOWN",
+            "ema_bias": "UP" if sig == "CALL" else "DOWN",
             "momentum": momentum,
             "source": source,
         }
@@ -303,7 +712,7 @@ class LiveMarketTechnicalEngine:
     def fetch_binance_candles(binance_pair: str, interval: str = "1m") -> list:
         try:
             url = f"{BINANCE_REST_API}?symbol={binance_pair}&interval={interval}&limit=20"
-            resp = http_session.get(url, timeout=1.1)
+            resp = http_session.get(url, timeout=1.3)
             if resp.status_code == 200:
                 rows = resp.json()
                 if isinstance(rows, list) and len(rows) >= 8:
@@ -327,7 +736,7 @@ class LiveMarketTechnicalEngine:
                 continue
             try:
                 url = f"https://api.twelvedata.com/time_series?symbol={symbol}&interval={interval}&outputsize=18&apikey={api_key}"
-                resp = http_session.get(url, timeout=1.1)
+                resp = http_session.get(url, timeout=1.3)
                 if resp.status_code == 200:
                     data = resp.json()
                     vals = data.get("values")
@@ -354,7 +763,7 @@ class LiveMarketTechnicalEngine:
                 continue
             try:
                 url = f"https://www.alphavantage.co/query?function=FX_INTRADAY&from_symbol={base}&to_symbol={pair_quote}&interval=1min&apikey={key}"
-                resp = http_session.get(url, timeout=1.1)
+                resp = http_session.get(url, timeout=1.3)
                 if resp.status_code == 200:
                     series = resp.json().get("Time Series FX (1min)")
                     if isinstance(series, dict) and len(series) >= 8:
@@ -375,7 +784,7 @@ class LiveMarketTechnicalEngine:
 
     @classmethod
     def get_live_market_analysis(cls, resolved: dict, mode: str) -> dict:
-        interval = "1min" if mode != "5s" else "1min"
+        interval = "1min"
         if resolved.get("binance_pair"):
             candles = cls.fetch_binance_candles(resolved["binance_pair"], "1m")
             res = cls._analyze_candles(candles, "Binance")
@@ -392,25 +801,7 @@ class LiveMarketTechnicalEngine:
         if res.get("valid"):
             return res
 
-        fallback_td = cls.fetch_twelvedata_candles("EUR/USD", interval)
-        res = cls._analyze_candles(fallback_td, "TwelveData-FX")
-        if res.get("valid"):
-            return res
-
-        fallback_btc = cls.fetch_binance_candles("BTCUSDT", "1m")
-        res = cls._analyze_candles(fallback_btc, "Binance-Spot")
-        if res.get("valid"):
-            return res
-
-        return {
-            "valid": True,
-            "signal": "CALL",
-            "rsi": 54.0,
-            "adx": 22.0,
-            "ema_bias": "UP",
-            "momentum": 0.0002,
-            "source": "LiveEngine",
-        }
+        return {"valid": False}
 
 
 class NewsAndAIVerifier:
@@ -422,7 +813,7 @@ class NewsAndAIVerifier:
                 continue
             try:
                 url = f"https://finnhub.io/api/v1/calendar/economic?token={token}"
-                resp = http_session.get(url, timeout=0.8)
+                resp = http_session.get(url, timeout=0.9)
                 if resp.status_code == 200:
                     finnhub_pool.mark_active(token)
                     events = resp.json().get("economicCalendar", [])
@@ -442,7 +833,7 @@ class NewsAndAIVerifier:
 
     @staticmethod
     def verify_with_ai(context_str: str, candidate_sig: str) -> str:
-        prompt = f"Binary setup candidate={candidate_sig}. {context_str}. Reply strictly CALL or PUT."
+        prompt = f"Live market technical direction={candidate_sig}. {context_str}. Reply strictly CALL or PUT."
         for key in groq_pool.ordered_keys():
             if not key:
                 continue
@@ -452,14 +843,14 @@ class NewsAndAIVerifier:
                     headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
                     json={
                         "model": "llama-3.3-70b-versatile",
-                        "temperature": 0.1,
+                        "temperature": 0.0,
                         "max_tokens": 8,
                         "messages": [
-                            {"role": "system", "content": "Reply strictly CALL or PUT based on market direction."},
+                            {"role": "system", "content": "Reply strictly CALL or PUT based on live market technicals."},
                             {"role": "user", "content": prompt},
                         ],
                     },
-                    timeout=0.85,
+                    timeout=1.0,
                 )
                 if resp.status_code == 200:
                     groq_pool.mark_active(key)
@@ -478,7 +869,7 @@ class NewsAndAIVerifier:
                 g_resp = http_session.post(
                     f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={g_key}",
                     json={"contents": [{"parts": [{"text": prompt}]}]},
-                    timeout=0.85,
+                    timeout=1.0,
                 )
                 if g_resp.status_code == 200:
                     gemini_pool.mark_active(g_key)
@@ -502,7 +893,7 @@ class NewsAndAIVerifier:
                         "max_tokens": 8,
                         "messages": [{"role": "user", "content": prompt}],
                     },
-                    timeout=0.85,
+                    timeout=1.0,
                 )
                 if or_resp.status_code == 200:
                     openrouter_pool.mark_active(or_key)
@@ -585,15 +976,26 @@ def get_signal():
     resolved = AllMarketResolver.resolve(raw_asset, payout)
     analysis = LiveMarketTechnicalEngine.get_live_market_analysis(resolved, mode)
 
+    if not analysis.get("valid"):
+        res = jsonify({
+            "mode": mode,
+            "asset": resolved["raw"],
+            "signal": "NONE",
+            "direction": "NONE",
+            "status": "WAIT"
+        })
+        res.headers.add("Access-Control-Allow-Origin", "*")
+        return res
+
     candidate_sig = analysis["signal"]
     rsi = analysis["rsi"]
     adx = analysis["adx"]
     ema_bias = analysis["ema_bias"]
 
-    score = 66.0
+    score = 68.0
     if adx >= 20.0:
         score += 10.0
-    if (candidate_sig == "CALL" and rsi <= 68.0) or (candidate_sig == "PUT" and rsi >= 32.0):
+    if (candidate_sig == "CALL" and rsi <= 70.0) or (candidate_sig == "PUT" and rsi >= 30.0):
         score += 8.0
     if ema_bias == ("UP" if candidate_sig == "CALL" else "DOWN"):
         score += 6.0
@@ -613,8 +1015,6 @@ def get_signal():
         "confidence": conf,
         "rsi": rsi,
         "adx": adx,
-        "source": analysis["source"],
-        "reason": f"{analysis['source']} • RSI {rsi} • ADX {adx}",
         "status": "ACTIVE"
     })
     res.headers.add("Access-Control-Allow-Origin", "*")
